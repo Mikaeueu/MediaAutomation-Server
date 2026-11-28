@@ -116,7 +116,10 @@ function mobileApp() {
       query: '',
       results: [],
       selected: null,      // {id, title, author, slides:[]}
-      activeSlide: 0,
+      // -1 = nenhum slide ativo (ex.: acabou de projetar o hino, esta no
+      // slide de TITULO do Holyrics). Vira indice >= 0 so quando o
+      // usuario clica num slide ou usa as setas.
+      activeSlide: -1,
       loading: false,
       error: '',
       manualPath: '',
@@ -651,22 +654,9 @@ async holyLoadConfig() {
     },
 
     async holyShowVerseByNumber(verseNumber) {
+      // Biblia: cada versiculo eh uma projecao isolada (1 slide so),
+      // entao ShowVerse direto. Eh leve - so projeta o versiculo novo.
       this.holy.form.verse = verseNumber;
-      const f = this.holy.form;
-      const sameChapter =
-        this.holy.lastProjected.book === f.book &&
-        this.holy.lastProjected.chapter === parseInt(f.chapter, 10);
-      // Se ja temos projecao do mesmo capitulo, ActionGoToIndex (leve).
-      // Caso contrario (capitulo/livro diferente ou nada projetado),
-      // ShowVerse pra iniciar.
-      if (sameChapter) {
-        try {
-          await fetch(`/api/holyrics/action/goto?index=${verseNumber - 1}`, {
-            method: 'POST',
-          });
-          return;
-        } catch (e) { /* cai pra ShowVerse */ }
-      }
       await this.holyShowVerse();
     },
 
@@ -758,9 +748,7 @@ async holyLoadConfig() {
     async holyPrevVerse() {
       if (!this.holyHasPrev()) return;
       this.holy.form.verse = parseInt(this.holy.form.verse, 10) - 1;
-      // ActionPrevious eh leve (nao reprojeta).
-      try { await fetch('/api/holyrics/action/previous', { method: 'POST' }); }
-      catch (e) { /* silent */ }
+      await this.holyShowVerse();
     },
 
     /**
@@ -770,8 +758,7 @@ async holyLoadConfig() {
     async holyNextVerse() {
       if (!this.holyHasNext()) return;
       this.holy.form.verse = parseInt(this.holy.form.verse, 10) + 1;
-      try { await fetch('/api/holyrics/action/next', { method: 'POST' }); }
-      catch (e) { /* silent */ }
+      await this.holyShowVerse();
     },
 
     async holyRepeat(item) {
@@ -958,7 +945,8 @@ async holyLoadConfig() {
         }
         const j = await res.json();
         this.songs.selected = j.data;
-        this.songs.activeSlide = 0;
+        // -1 = nenhum slide marcado ate o usuario projetar/clicar.
+        this.songs.activeSlide = -1;
       } catch (e) {
         this.songs.error = String(e);
       }
@@ -966,13 +954,16 @@ async holyLoadConfig() {
 
     songsBack() {
       this.songs.selected = null;
-      this.songs.activeSlide = 0;
+      this.songs.activeSlide = -1;
       this.songs.error = '';
     },
 
     async songsProject() {
       if (!this.songs.selected) return;
       this.songs.error = '';
+      // Holyrics inicia projetando o TITULO; nenhum slide da lista
+      // esta ativo ainda — usuario precisa clicar ou avancar.
+      this.songs.activeSlide = -1;
       try {
         const res = await fetch(
           `/api/holyrics/songs/${encodeURIComponent(this.songs.selected.id)}/show`,
@@ -988,13 +979,18 @@ async holyLoadConfig() {
     },
 
     async songsPrev() {
+      // Se ainda esta no titulo (-1), nao pode voltar mais.
       if (this.songs.activeSlide > 0) this.songs.activeSlide -= 1;
+      else if (this.songs.activeSlide === 0) this.songs.activeSlide = -1;
       try { await fetch('/api/holyrics/action/previous', { method: 'POST' }); }
       catch (e) { /* silent */ }
     },
 
     async songsNext() {
-      if (this.songs.selected &&
+      // Do titulo (-1) avanca pra primeira estrofe (0).
+      if (this.songs.activeSlide === -1) {
+        this.songs.activeSlide = 0;
+      } else if (this.songs.selected &&
           this.songs.activeSlide < this.songs.selected.slides.length - 1) {
         this.songs.activeSlide += 1;
       }
