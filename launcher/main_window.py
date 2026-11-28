@@ -161,6 +161,13 @@ class MainWindow(QMainWindow):
         self._refresh_addresses()
         self._refresh_status_label()
 
+        # Ate a 0.7.20 o autostart registrava so o caminho do exe e o servidor
+        # ficava parado ate alguem clicar. Atualiza a entrada antiga.
+        if getattr(sys, "frozen", False):
+            cmd = autostart.comando_atual()
+            if cmd and autostart.ARG_INICIAR not in cmd:
+                autostart.enable(sys.executable)
+
         # Pequeno polling pra manter labels sincronizados.
         self._timer = QTimer(self)
         self._timer.timeout.connect(self._refresh_status_label)
@@ -265,6 +272,11 @@ class MainWindow(QMainWindow):
         else:
             self._runner.start()
 
+    def iniciar_servidor(self) -> None:
+        """Liga o servidor se ainda nao estiver rodando (usado no autostart)."""
+        if not self._runner.is_running:
+            self._runner.start()
+
     def _open_browser(self) -> None:
         """Abre o painel desktop no navegador."""
         webbrowser.open(f"http://localhost:{self._runner.port}/")
@@ -276,7 +288,7 @@ class MainWindow(QMainWindow):
         self._log_dialog.activateWindow()
 
     def _check_update(self) -> None:
-        """Verifica se ha versao mais nova no Supabase e oferece download."""
+        """Verifica se ha versao mais nova (Releases do GitHub) e oferece download."""
         from PySide6.QtWidgets import QMessageBox  # noqa: PLC0415
 
         from launcher import updater  # noqa: PLC0415
@@ -310,9 +322,7 @@ class MainWindow(QMainWindow):
         if msg.exec() != QMessageBox.Yes:
             return
 
-        # Abre o link de share do Drive direto no navegador. Mais confiavel
-        # que baixar via API do Drive (que bloqueia arquivos > 100MB e exige
-        # confirmacao). User clica em "Download" no Drive e instala.
+        # Abre o instalador da release no navegador: o download comeca sozinho.
         download_url = latest.get("download_url", "")
         if not download_url:
             QMessageBox.warning(self, "Link ausente", "URL de download vazia.")
@@ -322,8 +332,8 @@ class MainWindow(QMainWindow):
         QMessageBox.information(
             self,
             "Download",
-            "A pagina foi aberta no navegador. Baixe o instalador, feche este "
-            "app e execute o arquivo baixado pra atualizar.",
+            "O download do instalador foi aberto no navegador. Quando terminar, "
+            "feche este app e execute o arquivo baixado para atualizar.",
         )
 
     def _edit_login(self) -> None:

@@ -8,6 +8,9 @@ import sys
 
 REGISTRY_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 APP_NAME = "MediaAutomationServer"
+# Quem abre pelo autostart quer o servidor no ar sem clicar em nada (o celular
+# da equipe de midia precisa dele assim que o PC liga).
+ARG_INICIAR = "--iniciar-servidor"
 
 
 def is_enabled() -> bool:
@@ -48,11 +51,23 @@ def enable(executable_path: str) -> bool:
         with winreg.OpenKey(
             winreg.HKEY_CURRENT_USER, REGISTRY_KEY, 0, winreg.KEY_SET_VALUE
         ) as key:
-            quoted = f'"{executable_path}"'
+            quoted = f'"{executable_path}" {ARG_INICIAR}'
             winreg.SetValueEx(key, APP_NAME, 0, winreg.REG_SZ, quoted)
         return True
     except OSError:
         return False
+
+
+def comando_atual() -> str | None:
+    """Linha de comando registrada no autostart, ou ``None``."""
+    if not sys.platform.startswith("win"):
+        return None
+    try:
+        import winreg  # type: ignore
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, REGISTRY_KEY) as key:
+            return str(winreg.QueryValueEx(key, APP_NAME)[0])
+    except (ImportError, OSError):
+        return None
 
 
 def disable() -> bool:

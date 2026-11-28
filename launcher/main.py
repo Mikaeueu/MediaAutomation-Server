@@ -54,6 +54,13 @@ def main() -> int:
     tray = TrayIcon(window)
     tray.show()
 
+    from launcher.autostart import ARG_INICIAR  # noqa: PLC0415
+
+    if ARG_INICIAR in sys.argv[1:]:
+        from PySide6.QtCore import QTimer  # noqa: PLC0415
+
+        QTimer.singleShot(0, window.iniciar_servidor)
+
     return qt_app.exec()
 
 

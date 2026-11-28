@@ -89,20 +89,20 @@ def create_app() -> FastAPI:
     # Arquivos estaticos (JS, CSS, imagens) servidos pelo proprio FastAPI.
     application.mount("/static", StaticFiles(directory="app/static"), name="static")
 
-    # Handler global: captura QUALQUER exception nao tratada, printa
-    # traceback no stdout (capturado pelo launcher log) E devolve no
-    # body da response 500 - assim da pra ver o erro real no navegador
-    # quando o launcher nao mostra log nenhum.
+    # Handler global: captura QUALQUER exception nao tratada. O traceback
+    # completo vai para o log do launcher; o navegador recebe so o tipo e a
+    # mensagem do erro (o traceback mostrava caminhos e codigo do servidor
+    # para qualquer um na rede).
     @application.exception_handler(Exception)
     async def _global_exc_handler(request: Request, exc: Exception) -> PlainTextResponse:
-        """Captura qualquer exception nao tratada e expoe pra debug."""
-        tb = traceback.format_exc()
-        msg = (
-            f"[ERRO] {request.method} {request.url.path}\n"
-            f"{type(exc).__name__}: {exc}\n\n{tb}"
+        """Registra o erro no log e devolve um resumo para a tela."""
+        print(
+            f"[ERRO] {request.method} {request.url.path}\n{traceback.format_exc()}",
+            flush=True,
         )
-        print(msg, flush=True)
-        return PlainTextResponse(msg, status_code=500)
+        return PlainTextResponse(
+            f"Erro interno: {type(exc).__name__}: {exc}", status_code=500
+        )
 
     # Cada router e um "blueprint" tematico.
     application.include_router(pages.router)
