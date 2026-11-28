@@ -19,8 +19,7 @@ desligamento do PC.
 - Atualização: o launcher olha a release mais recente do GitHub
   (`Mikaeueu/MediaAutomation-Server`). O Supabase de antes (até a 0.7.20) foi apagado, então quem
   está na 0.7.20 ou antes precisa instalar a 0.8.0 à mão uma vez.
-- O trabalho atual fica na branch `oi`/`modernizacao-2026-11`. A `main` do GitHub é uma versão
-  antiga com Docker.
+- Branch principal: `main` (desde a 0.8.0, PR #5). As branches `oi` e `loucura` são antigas.
 
 ## Publicar uma versão
 1. Subir a versão em `launcher/version.py` e em `packaging/installer.iss` (`AppVersion`).
