@@ -167,6 +167,26 @@ class ServerRunner:
             from app.main import app  # noqa: PLC0415
             self._crash_log("step: from app.main import app OK")
 
+            # Com log_config=None o uvicorn nao tem para onde escrever: uma
+            # falha no startup (porta ocupada, erro no lifespan) fazia o
+            # server.run() so retornar, sem motivo nenhum. Os avisos e erros
+            # dele vao para o server-crash.log.
+            import logging  # noqa: PLC0415
+            log_uvicorn = logging.getLogger("uvicorn")  # uvicorn.error propaga ate aqui
+            if not any(getattr(h, "_mas", False) for h in log_uvicorn.handlers):
+                base = os.environ.get("LOCALAPPDATA") or os.path.expanduser("~")
+                handler = logging.FileHandler(
+                    Path(base) / "MediaAutomationServer" / "server-crash.log",
+                    encoding="utf-8",
+                    delay=True,
+                )
+                handler._mas = True  # type: ignore[attr-defined]
+                handler.setLevel(logging.INFO)
+                handler.setFormatter(
+                    logging.Formatter("%(asctime)s %(name)s %(levelname)s %(message)s")
+                )
+                log_uvicorn.addHandler(handler)
+
             self._crash_log("step: uvicorn.Config")
             # log_config=None: uvicorn nao tenta criar handlers de logging
             # que dependem de sys.stdout/stderr (que sao None quando o exe

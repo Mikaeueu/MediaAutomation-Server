@@ -6,6 +6,7 @@ sobrescreva via ``.env`` ou variaveis de ambiente reais.
 """
 
 import os
+import secrets
 import sys
 from functools import lru_cache
 from pathlib import Path
@@ -59,12 +60,6 @@ class Settings(BaseSettings):
     obs_port: int = 4455
     obs_password: str = ""
 
-    # ------- Supabase (auto-update do launcher) -------
-    # URL do projeto, sem barra no fim. Ex: https://xxxxx.supabase.co
-    supabase_url: str = ""
-    # Chave "anon public" do projeto (e segura distribuir junto do exe).
-    supabase_anon_key: str = ""
-
     @property
     def database_file(self) -> Path:
         """Caminho absoluto do SQLite, com fallback p/ %LOCALAPPDATA% em frozen.
@@ -82,6 +77,29 @@ class Settings(BaseSettings):
         return path
 
 
+# Chaves que nunca podem assinar o login: com elas qualquer pessoa na rede
+# consegue forjar uma sessao (o exe nao leva o .env, entao caia no padrao).
+_CHAVES_INSEGURAS = {"", "change-me"}
+
+
+def _chave_persistida(pasta: Path) -> str:
+    """Le (ou cria na primeira vez) uma chave aleatoria guardada em ``pasta``.
+
+    Fica junto do banco, entao sobrevive a atualizacoes do programa e cada
+    computador tem a sua.
+    """
+    arquivo = pasta / "secret.key"
+    try:
+        chave = arquivo.read_text(encoding="utf-8").strip()
+        if len(chave) >= 32:
+            return chave
+    except OSError:
+        pass
+    chave = secrets.token_urlsafe(48)
+    arquivo.write_text(chave, encoding="utf-8")
+    return chave
+
+
 @lru_cache(maxsize=1)
 def get_settings() -> Settings:
     """Retorna uma instancia unica e cacheada de ``Settings``.
@@ -92,4 +110,7 @@ def get_settings() -> Settings:
     Returns:
         Instancia singleton de Settings.
     """
-    return Settings()
+    settings = Settings()
+    if settings.secret_key in _CHAVES_INSEGURAS:
+        settings.secret_key = _chave_persistida(settings.database_file.parent)
+    return settings

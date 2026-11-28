@@ -273,8 +273,34 @@ class HolyricsService:
         return await self._post("ActionPrevious")
 
     async def action_go_to_index(self, index: int) -> dict:
-        """Pula direto pra um slide especifico (leve, nao reprojeta)."""
-        return await self._post("ActionGoToIndex", {"index": int(index)})
+        """Pula direto pra um slide especifico (leve, nao reprojeta).
+
+        O nome do metodo mudou entre versoes do Holyrics. Tentamos as
+        variacoes conhecidas em ordem; assim que uma responder OK, usa.
+        """
+        attempts = [
+            ("ActionGoToIndex", {"index": int(index)}),
+            ("ActionGoToSlideIndex", {"index": int(index)}),
+            ("ActionGoToItemIndex", {"index": int(index)}),
+            ("ActionGoToSlide", {"index": int(index)}),
+            ("ActionGoToSlide", {"slide": int(index)}),
+            ("GoToIndex", {"index": int(index)}),
+        ]
+        last_err: Exception | None = None
+        for method, payload in attempts:
+            try:
+                return await self._post(method, payload)
+            except HolyricsError as e:
+                last_err = e
+                msg = str(e).lower()
+                # Se nao for "metodo nao existe" / "nao autorizado",
+                # propaga o erro real (ex.: indice invalido).
+                if "not found" not in msg and "unauthorized" not in msg:
+                    raise
+                continue
+        raise HolyricsError(
+            f"Nao foi possivel navegar via ActionGoTo. Ultimo erro: {last_err}"
+        )
 
     async def get_chapter_verses(
         self, version: str, book: str, chapter: int
