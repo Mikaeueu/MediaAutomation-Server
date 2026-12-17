@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import os
 import sys
+import threading
 import webbrowser
 from pathlib import Path
 
@@ -142,6 +143,7 @@ class MainWindow(QMainWindow):
     """Janela principal do launcher."""
 
     request_quit = Signal()  # sinal pro tray usar quando fechar de verdade
+    _update_found = Signal(object)  # resultado da busca automatica (vem de outra thread)
 
     def __init__(self, project_root: Path) -> None:
         """Inicializa a janela e configura o ServerRunner."""
@@ -167,6 +169,10 @@ class MainWindow(QMainWindow):
             cmd = autostart.comando_atual()
             if cmd and autostart.ARG_INICIAR not in cmd:
                 autostart.enable(sys.executable)
+
+        # Procura atualizacao sozinho, alguns segundos depois de abrir.
+        self._update_found.connect(self._offer_update)
+        QTimer.singleShot(5000, self._check_update_background)
 
         # Pequeno polling pra manter labels sincronizados.
         self._timer = QTimer(self)
@@ -309,17 +315,50 @@ class MainWindow(QMainWindow):
                 "Voce ja esta na versao mais recente.",
             )
             return
+        self._offer_update(latest)
 
+    def _check_update_background(self) -> None:
+        """Busca atualizacao numa thread, sem travar a janela; sem internet, fica quieto."""
+        from launcher import updater  # noqa: PLC0415
+
+        def worker() -> None:
+            try:
+                latest = updater.check_for_updates()
+            except updater.UpdateError:
+                return
+            if latest:
+                self._update_found.emit(latest)
+
+        threading.Thread(target=worker, name="busca-atualizacao", daemon=True).start()
+
+    def _offer_update(self, latest: dict) -> None:
+        """Mostra a versao nova. Se for obrigatoria, so da a opcao de baixar."""
+        from PySide6.QtWidgets import QMessageBox  # noqa: PLC0415
+
+        obrigatoria = bool(latest.get("mandatory"))
         notes = latest.get("release_notes") or "(sem notas de versao)"
+        if obrigatoria:
+            self.showNormal()
+            self.raise_()
+            self.activateWindow()
         msg = QMessageBox(self)
-        msg.setWindowTitle("Atualizacao disponivel")
-        msg.setIcon(QMessageBox.Information)
+        msg.setWindowTitle("Atualizacao obrigatoria" if obrigatoria else "Atualizacao disponivel")
+        msg.setIcon(QMessageBox.Warning if obrigatoria else QMessageBox.Information)
         msg.setText(f"Versao {latest.get('version')} disponivel.")
-        msg.setInformativeText(
-            f"Notas:\n{notes}\n\nAbrir a pagina de download no navegador?"
-        )
-        msg.setStandardButtons(QMessageBox.Yes | QMessageBox.No)
-        if msg.exec() != QMessageBox.Yes:
+        if obrigatoria:
+            msg.setInformativeText(
+                f"Notas:\n{notes}\n\nEsta versao corrige problemas importantes. "
+                "Baixe e instale antes do proximo culto."
+            )
+            msg.setStandardButtons(QMessageBox.Ok)
+            msg.button(QMessageBox.Ok).setText("Baixar agora")
+        else:
+            msg.setInformativeText(
+                f"Notas:\n{notes}\n\nAbrir a pagina de download no navegador?"
+            )
+            msg.setStandardButtons(QMessageBox.Yes | QMessageBox.No)
+        resposta = msg.exec()
+        if not obrigatoria and resposta != QMessageBox.Yes:
             return
 
         # Abre o instalador da release no navegador: o download comeca sozinho.
@@ -327,7 +366,6 @@ class MainWindow(QMainWindow):
         if not download_url:
             QMessageBox.warning(self, "Link ausente", "URL de download vazia.")
             return
-        import webbrowser  # noqa: PLC0415
         webbrowser.open(download_url)
         QMessageBox.information(
             self,
