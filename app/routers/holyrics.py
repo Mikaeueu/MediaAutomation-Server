@@ -1,7 +1,7 @@
 import json
 import unicodedata
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Body, Depends
 
 from app.core.dependencies import get_current_user
 from app.core.holyrics_store import load_config, save_config
@@ -309,3 +309,45 @@ def list_recent():
 def clear_recent():
     RECENT.clear()
     return {"ok": True, "message": "Histórico limpo"}
+
+
+# ============================================================
+# ⏱ CONTAGEM REGRESSIVA E AVISO NO TELÃO
+# ============================================================
+
+
+@router.post("/countdown", response_model=DefaultResponse)
+async def countdown(payload: dict = Body(...)):
+    """Contagem no telão: ``{"minutos": 5}`` ou ``{"horario": "19:30"}``."""
+    texto = str(payload.get("texto") or "").strip()[:120]
+    horario = str(payload.get("horario") or "").strip()
+    try:
+        if horario:
+            hh, mm = (int(x) for x in horario.split(":"))
+            if not (0 <= hh < 24 and 0 <= mm < 60):
+                raise ValueError
+            tempo, exato = f"{hh:02d}:{mm:02d}", True
+        else:
+            minutos = int(payload.get("minutos") or 0)
+            if not 1 <= minutos <= 180:
+                raise ValueError
+            tempo, exato = f"{minutos:02d}:00", False
+    except ValueError:
+        return {"ok": False, "message": "Informe minutos (1 a 180) ou um horário HH:MM."}
+    try:
+        await HolyricsService().show_countdown(tempo, exato, texto)
+        return {"ok": True, "message": "Contagem no telão"}
+    except Exception as e:
+        return {"ok": False, "message": str(e)}
+
+
+@router.post("/aviso", response_model=DefaultResponse)
+async def aviso(payload: dict = Body(...)):
+    """Mostra ``{"texto": "...", "mostrar": true}`` na faixa de aviso do telão."""
+    texto = str(payload.get("texto") or "").strip()[:200]
+    mostrar = bool(payload.get("mostrar", True)) and bool(texto)
+    try:
+        await HolyricsService().set_alert(texto, mostrar)
+        return {"ok": True, "message": "Aviso no telão" if mostrar else "Aviso escondido"}
+    except Exception as e:
+        return {"ok": False, "message": str(e)}

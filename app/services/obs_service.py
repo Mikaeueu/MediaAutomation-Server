@@ -11,6 +11,7 @@ direto — sempre via os metodos de alto nivel deste servico.
 
 import asyncio
 import contextlib
+import time
 from typing import Any
 
 try:
@@ -40,6 +41,8 @@ class OBSService:
             cls._instance._lock = asyncio.Lock()
             cls._instance._last_error: str | None = None
             cls._instance._repo = ObsConfigRepository()
+            cls._instance._ultimo_stream = None  # (instante, bytes) da ultima leitura
+            cls._instance._ultimo_kbps = 0
         return cls._instance
 
     # ---------------------- Conexao ----------------------
@@ -183,6 +186,8 @@ class OBSService:
             version = await self.call("GetVersion")
             scene = await self.call("GetCurrentProgramScene")
             recording = await self.call("GetRecordStatus")
+            stream = await self.call("GetStreamStatus")
+            stats = await self.call("GetStats")
             return {
                 "connected": True,
                 "obs_version": version.get("obsVersion"),
@@ -194,6 +199,11 @@ class OBSService:
                     "duration_ms": recording.get("outputDuration", 0),
                     "timecode": recording.get("outputTimecode", "00:00:00"),
                 },
+                "streaming": self._resumo_stream(stream),
+                "stats": {
+                    "cpu": round(float(stats.get("cpuUsage") or 0), 1),
+                    "fps": round(float(stats.get("activeFps") or 0), 1),
+                },
                 "last_error": None,
             }
         except OBSConnectionError as exc:
@@ -202,6 +212,57 @@ class OBSService:
                 "error": str(exc),
                 "last_error": str(exc),
             }
+
+    def _resumo_stream(self, stream: dict) -> dict[str, Any]:
+        """Resume o GetStreamStatus e calcula a taxa de envio (kbit/s).
+
+        A taxa sai da diferenca de bytes enviados entre duas leituras.
+        """
+        ativo = bool(stream.get("outputActive"))
+        bytes_ = int(stream.get("outputBytes") or 0)
+        agora = time.monotonic()
+        anterior = self._ultimo_stream
+        kbps = self._ultimo_kbps if ativo else 0
+        if not ativo:
+            self._ultimo_stream = None
+        elif anterior is None or bytes_ < anterior[1]:
+            self._ultimo_stream = (agora, bytes_)
+        elif agora - anterior[0] >= 1:
+            # Leituras com menos de 1s de diferenca repetem a ultima taxa.
+            kbps = int((bytes_ - anterior[1]) * 8 / 1000 / (agora - anterior[0]))
+            self._ultimo_stream = (agora, bytes_)
+        self._ultimo_kbps = kbps
+        return {
+            "active": ativo,
+            "reconnecting": bool(stream.get("outputReconnecting")),
+            "timecode": stream.get("outputTimecode", "00:00:00") or "00:00:00",
+            "duration_ms": int(stream.get("outputDuration") or 0),
+            "kbps": kbps,
+            "skipped_frames": int(stream.get("outputSkippedFrames") or 0),
+            "total_frames": int(stream.get("outputTotalFrames") or 0),
+            "congestion": round(float(stream.get("outputCongestion") or 0), 2),
+        }
+
+    async def stream_status(self) -> dict[str, Any]:
+        """Status da transmissao (sem o resto do status)."""
+        return self._resumo_stream(await self.call("GetStreamStatus"))
+
+    async def start_stream(self) -> None:
+        """Inicia a transmissao (nao faz nada se ja estiver no ar)."""
+        status = await self.call("GetStreamStatus")
+        if not status.get("outputActive"):
+            await self.call("StartStream")
+
+    async def stop_stream(self) -> None:
+        """Encerra a transmissao (nao faz nada se ja estiver parada)."""
+        status = await self.call("GetStreamStatus")
+        if status.get("outputActive"):
+            await self.call("StopStream")
+
+    async def current_scene(self) -> str | None:
+        """Nome da cena que esta no programa agora."""
+        data = await self.call("GetCurrentProgramScene")
+        return data.get("currentProgramSceneName")
 
     async def list_scenes(self) -> dict[str, Any]:
         """Retorna todas as cenas com flag de ocultas e ordenadas.

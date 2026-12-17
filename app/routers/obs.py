@@ -225,6 +225,38 @@ async def activate_scene_collection(
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 
 
+# ---------------------- Transmissao (live) ----------------------
+
+
+@router.get("/stream/status")
+async def stream_status(service: OBSService = Depends(get_service)) -> dict:
+    """Status da transmissao: no ar, tempo, kbit/s e quadros perdidos."""
+    try:
+        return await service.stream_status()
+    except OBSConnectionError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+@router.post("/stream/start")
+async def stream_start(service: OBSService = Depends(get_service)) -> dict:
+    """Inicia a transmissao. Nao falha se ja estiver no ar."""
+    try:
+        await service.start_stream()
+        return {"streaming": True}
+    except OBSConnectionError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+@router.post("/stream/stop")
+async def stream_stop(service: OBSService = Depends(get_service)) -> dict:
+    """Encerra a transmissao. Nao falha se ja estiver parada."""
+    try:
+        await service.stop_stream()
+        return {"streaming": False}
+    except OBSConnectionError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
 # ---------------------- Gravacao ----------------------
 
 

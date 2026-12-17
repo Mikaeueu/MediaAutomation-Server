@@ -1,7 +1,9 @@
-"""Rotas de paginas HTML (desktop, mobile e login)."""
+"""Rotas de paginas HTML (desktop, mobile, login e palco)."""
+
+import secrets
 
 from fastapi import APIRouter, Depends, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 
 from launcher.version import __version__
@@ -105,3 +107,67 @@ def mobile_home(
             "network": _network_info(),
         },
     )
+
+
+# ---------------------------------------------------------------- tela de palco
+
+
+def _palco_liberado(k: str | None, username: str | None) -> bool:
+    """O palco abre com login ou com a chave do link (para a TV de retorno)."""
+    if username:
+        return True
+    from app.repositories.app_settings_repository import AppSettingsRepository  # noqa: PLC0415
+
+    chave = AppSettingsRepository().get("palco_chave") or ""
+    return bool(k and chave and secrets.compare_digest(k, chave))
+
+
+@router.get("/palco", response_class=HTMLResponse)
+def palco(
+    request: Request,
+    k: str | None = None,
+    username: str | None = Depends(get_current_user_optional),
+) -> HTMLResponse:
+    """Tela de palco: letra atual, proxima e relogio, em letras grandes."""
+    if not _palco_liberado(k, username):
+        return RedirectResponse(url="/login?next=/palco")
+    return templates.TemplateResponse(request=request, name="palco.html", context={"k": k or ""})
+
+
+@router.get("/palco/estado")
+async def palco_estado(
+    k: str | None = None,
+    username: str | None = Depends(get_current_user_optional),
+) -> JSONResponse:
+    """O que a tela de palco mostra. Fica fora de /api porque aceita a chave do link."""
+    if not _palco_liberado(k, username):
+        return JSONResponse({"detail": "Sem acesso."}, status_code=401)
+    from app.services.holyrics_service import HolyricsService  # noqa: PLC0415
+
+    estado: dict = {"ok": False, "titulo": "", "tipo": None, "atual": "", "proximo": "",
+                    "slide": 0, "total": 0, "contagem": None}
+    try:
+        servico = HolyricsService()
+        ap = await servico.current_presentation(include_slides=True)
+        estado["ok"] = True
+        if ap and ap.get("slide_type") not in ("blank", "black", "wallpaper"):
+            slides = ap.get("slides") or []
+            n = int(ap.get("slide_number") or 0)
+            textos = {int(s.get("number") or i + 1): s.get("text") or "" for i, s in enumerate(slides)}
+            estado.update(
+                titulo=ap.get("name") or "",
+                tipo=ap.get("type"),
+                slide=n,
+                total=int(ap.get("total_slides") or len(slides)),
+                atual=textos.get(n, ""),
+                proximo=textos.get(n + 1, ""),
+            )
+        try:
+            cp = await servico.get_cp_info()
+            if cp.get("countdown_show"):
+                estado["contagem"] = int(cp.get("countdown_time") or 0)
+        except Exception:  # noqa: BLE001 - token sem permissao de GetCPInfo
+            pass
+    except Exception as exc:  # noqa: BLE001
+        estado["erro"] = str(exc)
+    return JSONResponse(estado)

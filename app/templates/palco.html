@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Palco{% endblock %}
+{% block cor_tema %}#000000{% endblock %}
+{% block body_class %}bg-black text-white{% endblock %}
+{% block body %}
+<!-- Tela de retorno para cantores e pregador: letra atual grande, a proxima
+     menor e o relogio. Atualiza sozinha a cada segundo. -->
+<div class="h-[100dvh] flex flex-col p-[3vh] gap-[2vh] select-none">
+  <header class="flex items-center justify-between gap-4 text-[clamp(16px,2.6vh,32px)] text-white/60">
+    <span id="titulo" class="truncate"></span>
+    <span class="flex items-center gap-6 shrink-0">
+      <span id="slide" class="tabular-nums"></span>
+      <span id="relogio" class="font-bold text-white tabular-nums"></span>
+    </span>
+  </header>
+
+  <main id="caixa" class="flex-1 min-h-0 flex items-center justify-center text-center overflow-hidden">
+    <p id="atual" class="font-bold leading-[1.2] whitespace-pre-line"></p>
+  </main>
+
+  <footer id="rodape" class="border-t border-white/20 pt-[2vh] min-h-[14vh]">
+    <p class="text-[clamp(12px,1.8vh,22px)] font-bold tracking-[0.1em] text-white/50 mb-1">PRÓXIMO</p>
+    <p id="proximo" class="text-[clamp(18px,3.6vh,44px)] text-white/70 leading-snug whitespace-pre-line line-clamp-2"></p>
+  </footer>
+</div>
+
+<script>
+(function () {
+  const k = {{ k | tojson }};
+  const el = (id) => document.getElementById(id);
+  const p2 = (n) => String(n).padStart(2, '0');
+  let ultimoTexto = null;
+
+  function relogio() {
+    const d = new Date();
+    el('relogio').textContent = `${p2(d.getHours())}:${p2(d.getMinutes())}`;
+  }
+
+  // Diminui a fonte ate o texto caber na caixa.
+  function encaixar() {
+    const caixa = el('caixa'), t = el('atual');
+    let tam = Math.min(caixa.clientHeight / 3, caixa.clientWidth / 8, 140);
+    t.style.fontSize = tam + 'px';
+    while (tam > 18 && (t.scrollHeight > caixa.clientHeight || t.scrollWidth > caixa.clientWidth)) {
+      tam -= 2;
+      t.style.fontSize = tam + 'px';
+    }
+  }
+
+  function mostrar(e) {
+    let texto = e.atual || '';
+    if (!texto && e.contagem != null) {
+      const s = e.contagem;
+      texto = `${p2(Math.floor(s / 60))}:${p2(s % 60)}`;
+    } else if (!texto && e.tipo === 'verse') {
+      texto = e.titulo;
+    }
+    el('titulo').textContent = e.ok ? (e.titulo || '') : 'Sem conexão com o Holyrics';
+    el('slide').textContent = e.total ? `${e.slide}/${e.total}` : '';
+    el('proximo').textContent = e.proximo || '';
+    el('rodape').style.visibility = e.proximo ? 'visible' : 'hidden';
+    if (texto !== ultimoTexto) {
+      ultimoTexto = texto;
+      el('atual').textContent = texto;
+      encaixar();
+    }
+  }
+
+  async function atualizar() {
+    try {
+      const r = await fetch('/palco/estado' + (k ? '?k=' + encodeURIComponent(k) : ''), { cache: 'no-store' });
+      if (r.status === 401) { el('titulo').textContent = 'Link do palco inválido'; return; }
+      mostrar(await r.json());
+    } catch (e) {
+      el('titulo').textContent = 'Sem conexão com o servidor';
+    }
+  }
+
+  relogio();
+  setInterval(relogio, 1000 * 5);
+  atualizar();
+  setInterval(atualizar, 1000);
+  window.addEventListener('resize', encaixar);
+  // Tela acesa (em https/localhost); nas TVs normalmente nao e preciso.
+  if ('wakeLock' in navigator && window.isSecureContext) navigator.wakeLock.request('screen').catch(() => {});
+})();
+</script>
+{% endblock %}

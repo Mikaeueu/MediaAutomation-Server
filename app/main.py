@@ -5,6 +5,8 @@ isolados e composicao de instancias. O ciclo de vida (startup/shutdown) e
 gerenciado por ``lifespan`` (forma moderna recomendada pelo FastAPI).
 """
 
+import asyncio
+import contextlib
 import traceback
 from contextlib import asynccontextmanager
 from typing import AsyncIterator
@@ -14,9 +16,11 @@ from fastapi.responses import PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.config import get_settings
+from launcher.version import __version__
 from app.database import init_database
 from app.routers import (
     auth,
+    culto,
     holyrics,
     holyrics_songs,
     live_generator,
@@ -27,6 +31,7 @@ from app.routers import (
     shutdown,
 )
 from app.services.auth_service import AuthService
+from app.services.culto_service import Monitor
 from app.services.scheduler_service import SchedulerService
 from app.services.shutdown_service import ShutdownService
 
@@ -60,9 +65,15 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     scheduler.start()
     ShutdownService(scheduler=scheduler).rehydrate_pending()
 
+    # Troca automatica de cena e historico das lives.
+    monitor = asyncio.create_task(Monitor().rodar())
+
     try:
         yield
     finally:
+        monitor.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await monitor
         scheduler.shutdown()
 
 
@@ -82,7 +93,7 @@ def create_app() -> FastAPI:
     application = FastAPI(
         title=settings.app_name,
         description="Servidor de automacao para transmissoes ao vivo.",
-        version="0.1.0",
+        version=__version__,
         lifespan=lifespan,
     )
 
@@ -114,6 +125,7 @@ def create_app() -> FastAPI:
     application.include_router(obs.router)
     application.include_router(holyrics.router)
     application.include_router(holyrics_songs.router)
+    application.include_router(culto.router)
 
     return application
 
