@@ -1,927 +1,502 @@
-{% extends "base.html" %} {% block title %}Painel Mobile | MediaServer{%
-endblock %} {% block body %}
-
+{% extends "base.html" %}
+{% block title %}Painel da mídia{% endblock %}
+{% block body %}
 <script>
-  window.__APP_INITIAL = {
-    network: {{ network | tojson }},
-    username: {{ username | tojson }}
-  };
+  window.__APP_INITIAL = { username: {{ username | tojson }} };
 </script>
 
-<div
-  x-data="mobileApp()"
-  x-init="init()"
-  class="min-h-screen bg-slate-950 text-slate-100 pb-24"
->
-  <header
-    class="sticky top-0 z-30 bg-slate-900/95 backdrop-blur border-b border-slate-800 px-4 py-3 flex items-center justify-between"
-  >
-    <div class="flex items-center gap-2">
-      <div
-        class="w-8 h-8 rounded-lg bg-gradient-to-br from-brand-500 to-brand-700 flex items-center justify-center"
-      >
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke-width="2"
-          stroke="currentColor"
-          class="w-4 h-4 text-white"
-        >
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            d="m15.75 10.5 4.72-4.72a.75.75 0 0 1 1.28.53v11.38a.75.75 0 0 1-1.28.53l-4.72-4.72M4.5 18.75h9a2.25 2.25 0 0 0 2.25-2.25v-9a2.25 2.25 0 0 0-2.25-2.25h-9A2.25 2.25 0 0 0 2.25 7.5v9a2.25 2.25 0 0 0 2.25 2.25Z"
-          />
-        </svg>
-      </div>
-      <div>
-        <p class="font-semibold leading-tight text-sm">MediaServer</p>
-        <p class="text-[10px] text-slate-400">{{ username }}</p>
-      </div>
+<div x-data="mobileApp()" x-init="init()" class="mx-auto max-w-xl min-h-[100dvh] flex flex-col">
+
+  <!-- Video mudo em loop: mantem a tela acesa no IP da rede (sem https). -->
+  <video x-ref="telaAcesa" src="/static/media/tela-acesa.mp4" muted loop playsinline class="hidden" aria-hidden="true"></video>
+
+  <!-- ===================== Topo ===================== -->
+  <header class="sticky top-0 z-20 bg-fundo/95 backdrop-blur px-5 pt-5 pb-3 space-y-3">
+    <div class="flex items-center justify-between">
+      <h1 class="text-[22px] font-bold tracking-tight"
+          x-text="{cenas: 'Painel da mídia', biblia: 'Bíblia', musicas: 'Músicas', audio: 'Áudio'}[aba]">Painel da mídia</h1>
+      <button @click="abrirMais()" aria-label="Mais opções" class="w-11 h-11 rounded-xl border border-linha bg-white flex items-center justify-center">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4A5160" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
     </div>
-    <button
-      @click="logout"
-      class="text-xs text-slate-400 hover:text-slate-100 px-2 py-1"
-    >
-      Sair
-    </button>
+    <div class="flex flex-wrap gap-2">
+      <span class="etiqueta" :class="obs.connected ? 'bg-ok-claro text-ok-texto' : 'bg-vivo-claro text-vivo-texto'">
+        <span class="w-2 h-2 rounded-full" :class="obs.connected ? 'bg-ok' : 'bg-vivo'"></span>OBS
+      </span>
+      <span class="etiqueta" x-show="holy.config.is_configured" :class="holy.conectado ? 'bg-ok-claro text-ok-texto' : 'bg-vivo-claro text-vivo-texto'">
+        <span class="w-2 h-2 rounded-full" :class="holy.conectado ? 'bg-ok' : 'bg-vivo'"></span>Holyrics
+      </span>
+      <span class="etiqueta bg-atencao-claro text-atencao-texto" x-show="proximoDesligamento" x-cloak
+            x-text="(proximoDesligamento && proximoDesligamento.action === 'shutdown' ? 'Desliga ' : 'Suspende ') + horaCurta(proximoDesligamento && proximoDesligamento.scheduled_for)"></span>
+    </div>
   </header>
 
-  <main class="px-4 py-4 space-y-4 max-w-xl mx-auto">
-    <!-- Status compacto OBS -->
-    <section
-      class="bg-slate-900/60 border border-slate-800 rounded-xl p-3 flex items-center justify-between gap-3"
-    >
-      <div class="flex items-center gap-2 min-w-0">
-        <span
-          class="w-2.5 h-2.5 rounded-full shrink-0"
-          :class="obsStatus.connected ? 'bg-emerald-400 animate-pulse' : 'bg-red-400'"
-        ></span>
-        <div class="min-w-0">
-          <p class="text-xs text-slate-400">Cena ativa</p>
-          <p
-            class="text-sm font-semibold truncate"
-            x-text="obsStatus.current_scene || (obsStatus.connected ? '-' : 'OBS desconectado')"
-          ></p>
+  <main class="flex-1 px-5 pb-6 space-y-4" :class="aba === 'musicas' && musicas.aberta ? 'pb-44' : 'pb-28'">
+
+    <!-- ===================== Cenas ===================== -->
+    <div x-show="aba === 'cenas'" class="space-y-4">
+      <section x-show="!obs.connected" x-cloak class="cartao p-4 text-sm text-suave">
+        <p class="font-semibold text-vivo-texto">OBS desconectado</p>
+        <p class="mt-1">Abra o OBS e confira em Ferramentas › Configurações do WebSocket. O painel tenta de novo sozinho.</p>
+      </section>
+
+      <section class="cartao p-4 space-y-3.5">
+        <div class="flex items-center justify-between gap-2">
+          <span x-show="noAr" x-cloak class="flex items-center gap-2 text-[13px] font-bold tracking-[0.06em] text-vivo-texto">
+            <span class="w-2.5 h-2.5 rounded-full bg-vivo"></span>AO VIVO
+          </span>
+          <span x-show="!noAr" class="text-[13px] font-bold tracking-[0.06em] text-suave">FORA DO AR</span>
+          <span class="text-[13px] text-suave text-right" x-show="noAr" x-cloak
+                x-text="(obs.streaming.kbps / 1000).toFixed(1).replace('.', ',') + ' Mb/s · ' + obs.streaming.skipped_frames + ' quadros perdidos'"></span>
+          <span class="text-[13px] text-suave" x-show="!noAr && obs.connected" x-text="'CPU ' + obs.stats.cpu + '% · ' + obs.stats.fps + ' fps'"></span>
         </div>
-      </div>
-      <div class="text-right shrink-0">
-        <p class="text-xs text-slate-400">Gravacao</p>
-        <p
-          class="text-sm font-mono font-semibold"
-          :class="obsStatus.recording && obsStatus.recording.active ? 'text-red-400' : 'text-slate-400'"
-          x-text="obsStatus.recording && obsStatus.recording.active ? (obsStatus.recording.timecode || '00:00:00') : 'parada'"
-        ></p>
-      </div>
-    </section>
-
-    <!-- Tabs (3 abas: Cenas / Audio / Versos) -->
-    <nav
-      class="flex gap-1 p-1 bg-slate-900/60 border border-slate-800 rounded-xl"
-    >
-      <button
-        @click="tab = 'scenes'"
-        :class="tab === 'scenes' ? 'bg-brand-500/20 text-brand-50' : 'text-slate-400'"
-        class="flex-1 py-2 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5"
-      >
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke-width="1.8"
-          stroke="currentColor"
-          class="w-4 h-4"
-        >
-          <rect
-            x="3"
-            y="5"
-            width="18"
-            height="14"
-            rx="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          />
-        </svg>
-        Cenas
-      </button>
-      <button
-        @click="tab = 'audio'; obsLoadAudioInputs()"
-        :class="tab === 'audio' ? 'bg-brand-500/20 text-brand-50' : 'text-slate-400'"
-        class="flex-1 py-2 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5"
-      >
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke-width="1.8"
-          stroke="currentColor"
-          class="w-4 h-4"
-        >
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            d="M19.114 5.636a9 9 0 0 1 0 12.728M16.463 8.288a5.25 5.25 0 0 1 0 7.424M6.75 8.25l4.72-4.72a.75.75 0 0 1 1.28.53v15.88a.75.75 0 0 1-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.009 9.009 0 0 1 2.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75Z"
-          />
-        </svg>
-        Audio
-      </button>
-      <button
-        @click="tab = 'verses'; holyLoad()"
-        :class="tab === 'verses' ? 'bg-brand-500/20 text-brand-50' : 'text-slate-400'"
-        class="flex-1 py-2 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5"
-      >
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke-width="1.8"
-          stroke="currentColor"
-          class="w-4 h-4"
-        >
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            d="M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25"
-          />
-        </svg>
-        Versos
-      </button>
-      <button
-        @click="tab = 'songs'; songsInit()"
-        :class="tab === 'songs' ? 'bg-brand-500/20 text-brand-50' : 'text-slate-400'"
-        class="flex-1 py-2 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5"
-      >
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke-width="1.8"
-          stroke="currentColor"
-          class="w-4 h-4"
-        >
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            d="M9 9l10.5-3m0 6.553v3.75a2.25 2.25 0 01-1.632 2.163l-1.32.377a1.803 1.803 0 11-.99-3.467l2.31-.66A2.25 2.25 0 0019.5 12.553V6.75M9 9v10.5a2.25 2.25 0 01-1.632 2.163l-1.32.377a1.803 1.803 0 01-.99-3.467l2.31-.66A2.25 2.25 0 009 16.553V9z"
-          />
-        </svg>
-        Letras
-      </button>
-    </nav>
-
-    <!-- ===================== Aba Cenas ===================== -->
-    <section x-show="tab === 'scenes'" x-cloak class="space-y-3">
-      <div
-        x-show="!obsStatus.connected"
-        x-cloak
-        class="bg-red-500/10 border border-red-500/30 rounded-xl p-4 text-center"
-      >
-        <p class="text-sm font-medium text-red-400">OBS desconectado</p>
-      </div>
-      <div class="grid grid-cols-2 gap-3">
-        <button
-          @click="obsHotkey('OBS_KEY_F1')"
-          :disabled="!obsStatus.connected"
-          class="bg-slate-900/60 hover:bg-slate-800 active:scale-[0.97] border border-slate-800 rounded-xl py-4 disabled:opacity-50 transition flex flex-col items-center gap-1"
-        >
-          <span class="font-mono font-bold text-2xl text-brand-400">F1</span>
-          <span class="text-[10px] text-slate-400 uppercase tracking-wide"
-            >Atalho</span
-          >
-        </button>
-        <button
-          @click="obsHotkey('OBS_KEY_F3')"
-          :disabled="!obsStatus.connected"
-          class="bg-slate-900/60 hover:bg-slate-800 active:scale-[0.97] border border-slate-800 rounded-xl py-4 disabled:opacity-50 transition flex flex-col items-center gap-1"
-        >
-          <span class="font-mono font-bold text-2xl text-brand-400">F3</span>
-          <span class="text-[10px] text-slate-400 uppercase tracking-wide"
-            >Atalho</span
-          >
-        </button>
-      </div>
-      <button
-        @click="obsToggleRecording"
-        :disabled="!obsStatus.connected"
-        :class="obsStatus.recording && obsStatus.recording.active ? 'bg-slate-700' : 'bg-red-500'"
-        class="w-full disabled:opacity-50 transition rounded-xl py-3 font-semibold text-white shadow-lg flex items-center justify-center gap-2"
-      >
-        <span
-          x-text="obsStatus.recording && obsStatus.recording.active ? 'Parar gravacao' : 'Iniciar gravacao'"
-        ></span>
-      </button>
-      <div class="space-y-2" x-show="obsStatus.connected" x-cloak>
-        <div class="flex items-center justify-between">
-          <p class="text-xs text-slate-400 uppercase tracking-wide">
-            Toque para trocar
-          </p>
-          <button @click="obsLoadScenes" class="text-xs text-slate-500">
-            Atualizar
+        <p class="text-[40px] leading-none font-bold tracking-tight tabular-nums" x-text="relogioLive">00:00:00</p>
+        <p x-show="obs.streaming.reconnecting" x-cloak class="text-sm font-semibold text-vivo-texto">Reconectando a transmissão…</p>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button @click="alternarLive()" :disabled="!obs.connected" class="h-[52px] text-base"
+                  :class="noAr ? 'botao-vivo' : 'botao-azul'" x-text="noAr ? 'Encerrar live' : 'Iniciar live'">Iniciar live</button>
+          <button @click="alternarGravacao()" :disabled="!obs.connected" class="botao-claro h-[52px] text-base">
+            <span class="w-2.5 h-2.5 rounded-full bg-vivo" :class="gravando && 'animate-pulse'"></span>
+            <span x-text="gravando ? 'Parar · ' + obs.recording.timecode.slice(0, 8) : 'Gravar'"></span>
           </button>
         </div>
-        <template x-for="s in scenes" :key="s.name">
-          <button
-            @click="!s.hidden && obsSwitchScene(s.name)"
-            :disabled="s.hidden || s.name === obsStatus.current_scene"
-            :class="s.hidden ? 'border-slate-800 bg-slate-900/40 opacity-50 cursor-not-allowed' : (s.name === obsStatus.current_scene ? 'border-brand-500 bg-brand-500/15 ring-2 ring-brand-500/30' : 'border-slate-800 bg-slate-900/60 hover:bg-slate-800 active:scale-[0.98]')"
-            class="w-full border rounded-xl px-4 py-4 transition text-left flex items-center justify-between gap-2"
-          >
-            <span
-              class="font-semibold truncate"
-              :class="s.hidden ? 'line-through text-slate-500' : ''"
-              x-text="s.name"
-            ></span>
-            <span
-              x-show="s.name === obsStatus.current_scene && !s.hidden"
-              x-cloak
-              class="text-[10px] bg-brand-500 text-white px-2 py-0.5 rounded-full font-bold"
-              >ATIVA</span
-            >
-            <span
-              x-show="s.hidden"
-              x-cloak
-              class="text-[10px] bg-slate-700 text-slate-300 px-2 py-0.5 rounded-full font-bold"
-              >OCULTA</span
-            >
-          </button>
-        </template>
-      </div>
-    </section>
+      </section>
 
-    <!-- ===================== Aba Audio ===================== -->
-    <section x-show="tab === 'audio'" x-cloak class="space-y-3">
-      <div
-        x-show="!obsStatus.connected"
-        x-cloak
-        class="bg-red-500/10 border border-red-500/30 rounded-xl p-4 text-center"
-      >
-        <p class="text-sm font-medium text-red-400">OBS desconectado</p>
-      </div>
-      <div
-        x-show="obsStatus.connected"
-        x-cloak
-        class="flex items-center justify-between"
-      >
-        <p class="text-xs text-slate-400 uppercase tracking-wide">Volumes</p>
-        <button @click="obsLoadAudioInputs" class="text-xs text-slate-500">
-          Atualizar
-        </button>
-      </div>
-      <template x-for="inp in audioInputs" :key="inp.name">
-        <div
-          class="bg-slate-900/60 border border-slate-800 rounded-xl p-4 space-y-2"
-        >
-          <div class="flex items-center justify-between gap-2">
-            <p
-              class="font-semibold truncate"
-              :class="inp.muted ? 'text-slate-500 line-through' : ''"
-              x-text="inp.name"
-            ></p>
-            <button
-              @click="obsMute(inp.name)"
-              :class="inp.muted ? 'bg-red-500/20 text-red-400 border-red-500/30' : 'bg-slate-800 text-slate-300 border-slate-700'"
-              class="text-xs border px-2.5 py-1 rounded-md font-medium"
-            >
-              <span x-text="inp.muted ? 'MUTADO' : 'Mudo'"></span>
-            </button>
-          </div>
-          <input
-            type="range"
-            min="0"
-            max="1"
-            step="0.01"
-            x-model.number="inp.volume_mul"
-            @input="obsSetVolume(inp.name, $event.target.value)"
-            class="w-full accent-brand-500"
-            :disabled="inp.muted"
-          />
-          <div
-            class="flex items-center justify-between text-xs text-slate-500 font-mono"
-          >
-            <span x-text="Math.round(inp.volume_mul * 100) + '%'"></span>
-            <span x-text="inp.volume_db.toFixed(1) + ' dB'"></span>
-          </div>
+      <section class="grid grid-cols-2 gap-2.5">
+        <button @click="comecarCulto()" :disabled="!obs.connected" class="botao-claro h-12">Começar culto</button>
+        <button @click="encerrarCulto()" :disabled="!obs.connected" class="botao-claro h-12">Encerrar culto</button>
+      </section>
+
+      <section class="space-y-2.5" x-show="obs.connected">
+        <div class="flex items-center justify-between gap-3">
+          <h2 class="text-[17px] font-semibold">Cenas</h2>
+          <label class="flex items-center gap-2 text-[13px] text-[#4A5160] min-h-[44px]">
+            <input type="checkbox" class="w-[18px] h-[18px] accent-azul" :checked="automacao.ativo" @change.prevent="alternarAutomacao()">
+            Troca automática
+          </label>
         </div>
-      </template>
-      <p
-        x-show="obsStatus.connected && audioInputs.length === 0"
-        x-cloak
-        class="text-sm text-slate-500 text-center py-8"
-      >
-        Nenhum input de audio detectado.
-      </p>
-    </section>
-
-    <!-- ===================== Aba Versos (Holyrics) ===================== -->
-    <section x-show="tab === 'verses'" x-cloak class="space-y-3">
-      <!-- Banner se nao configurado -->
-      <div
-        x-show="!holy.config.is_configured"
-        x-cloak
-        class="bg-amber-500/10 border border-amber-500/30 rounded-xl p-4 text-center"
-      >
-        <p class="text-sm font-medium text-amber-400">
-          Holyrics nao configurado
-        </p>
-        <p class="text-xs text-slate-400 mt-1">
-          Toque na engrenagem pra adicionar host, porta e token.
-        </p>
-      </div>
-
-      <div
-        x-show="holy.config.is_configured"
-        x-cloak
-        class="flex items-center justify-between gap-2"
-      >
-        <div class="flex items-center gap-2 min-w-0">
-          <span
-            class="w-2 h-2 rounded-full shrink-0"
-            :class="holy.status.connected ? 'bg-emerald-400 animate-pulse' : 'bg-red-400'"
-          ></span>
-          <p
-            class="text-xs text-slate-400 truncate"
-            x-text="holy.status.connected ? 'Holyrics conectado' : 'Sem conexao com Holyrics'"
-          ></p>
-        </div>
-        <button
-          @click="holy.showConfig = true"
-          class="text-xs text-slate-500 hover:text-slate-300 px-2 py-1"
-        >
-          Configurar
-        </button>
-      </div>
-
-      <!-- Form do versiculo -->
-      <div
-        x-show="holy.config.is_configured"
-        x-cloak
-        class="bg-slate-900/60 border border-slate-800 rounded-xl p-4 space-y-3"
-      >
-        <div>
-          <label class="text-xs text-slate-400 uppercase tracking-wide"
-            >Versao</label
-          >
-          <select
-            x-model="holy.form.version"
-            class="w-full bg-slate-800 border border-slate-700 rounded px-3 py-2 mt-1 text-base"
-          >
-            <template x-for="v in holy.versions" :key="v.abbrev">
-              <option
-                :value="v.abbrev"
-                x-text="(v.abbrev || '').toUpperCase() + ' - ' + v.name"
-              ></option>
-            </template>
-            <option x-show="holy.versions.length === 0" value="rc">
-              RC (default)
-            </option>
-          </select>
-        </div>
-        <div>
-          <label class="text-xs text-slate-400 uppercase tracking-wide"
-            >Livro</label
-          >
-          <button
-            type="button"
-            @click="openBookPicker()"
-            class="w-full rounded-lg bg-slate-900 border border-slate-700 p-3 mt-1 text-left"
-          >
-            <span
-              x-text="holy.selectedBookLabel || 'Toque para escolher o livro'"
-              :class="holy.selectedBookLabel ? 'text-slate-100' : 'text-slate-500'"
-            ></span>
-          </button>
-        </div>
-        <div class="grid grid-cols-2 gap-2">
-          <div>
-            <label class="text-xs text-slate-400 uppercase tracking-wide">Capítulo</label>
-            <button
-              type="button"
-              @click="openChapterPicker()"
-              :disabled="!holy.form.book"
-              class="w-full rounded-lg bg-slate-900 border border-slate-700 p-3 mt-1 text-left disabled:opacity-50"
-            >
-              <span
-                x-text="holy.form.chapter || 'Escolher'"
-                :class="holy.form.chapter ? 'text-slate-100' : 'text-slate-500'"
-              ></span>
-            </button>
-          </div>
-          <div>
-            <label class="text-xs text-slate-400 uppercase tracking-wide">Versículo</label>
-            <button
-              type="button"
-              @click="openVersePicker()"
-              :disabled="!holy.form.chapter"
-              class="w-full rounded-lg bg-slate-900 border border-slate-700 p-3 mt-1 text-left disabled:opacity-50"
-            >
-              <span
-                x-text="holy.form.verse || 'Escolher'"
-                :class="holy.form.verse ? 'text-slate-100' : 'text-slate-500'"
-              ></span>
-            </button>
-          </div>
-        </div>
-        <p
-          x-show="holy.error"
-          x-cloak
-          x-text="holy.error"
-          class="text-xs text-red-400 bg-red-500/10 border border-red-500/30 rounded px-2 py-1.5"
-        ></p>
-        <button
-          @click="holyShowVerse"
-          :disabled="!holy.form.version || !holy.form.book || !holy.form.chapter || !holy.form.verse"
-          class="w-full bg-brand-500 hover:bg-brand-600 disabled:opacity-50 transition rounded-lg py-3 font-semibold text-white"
-        >
-          Mostrar no Holyrics
-        </button>
-      </div>
-
-      <!-- Setas de navegacao entre versiculos (ActionPrevious/Next, leves) -->
-      <div
-        x-show="holy.config.is_configured && holy.form.verse"
-        x-cloak
-        class="grid grid-cols-2 gap-2"
-      >
-        <button
-          @click="holyPrevVerse()"
-          :disabled="!holyHasPrev()"
-          class="bg-slate-800 hover:bg-slate-700 active:scale-95 disabled:opacity-30 border border-slate-700 rounded-lg py-3 font-bold text-lg"
-        >
-          ◀
-        </button>
-        <button
-          @click="holyNextVerse()"
-          :disabled="!holyHasNext()"
-          class="bg-slate-800 hover:bg-slate-700 active:scale-95 disabled:opacity-30 border border-slate-700 rounded-lg py-3 font-bold text-lg"
-        >
-          ▶
-        </button>
-      </div>
-
-      <!-- Botao esconder -->
-      <button
-        x-show="holy.config.is_configured"
-        x-cloak
-        @click="holyClose"
-        class="w-full bg-red-500 hover:bg-red-600 transition rounded-xl py-3 font-semibold text-white shadow-lg"
-      >
-        Esconder projecao
-      </button>
-
-      <!-- Historico -->
-      <div
-        x-show="holy.config.is_configured && holy.recent.length > 0"
-        x-cloak
-        class="space-y-2"
-      >
-        <p class="text-xs text-slate-400 uppercase tracking-wide">Recentes</p>
-        <template x-for="r in holy.recent.slice(0, 4)" :key="r.label">
-          <button
-            @click="holyRepeat(r)"
-            class="w-full text-left bg-slate-900/60 hover:bg-slate-800 active:scale-[0.98] border border-slate-800 rounded-lg px-4 py-2.5 transition"
-          >
-            <p class="text-sm font-medium truncate" x-text="holyRecentLabel(r)"></p>
-          </button>
-        </template>
-      </div>
-
-      <!-- Modal de configuracao -->
-      <div
-        x-show="holy.showConfig"
-        x-cloak
-        class="fixed inset-0 bg-black/85 flex items-center justify-center p-4 z-50"
-      >
-        <div
-          class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md p-5 space-y-3"
-        >
-          <h2 class="font-semibold text-base">Configuracao Holyrics</h2>
-          <div>
-            <label class="text-xs text-slate-400">Host</label>
-            <input
-              x-model="holy.configForm.host"
-              placeholder="localhost"
-              class="w-full bg-slate-800 border border-slate-700 rounded px-3 py-2 mt-1"
-            />
-          </div>
-          <div>
-            <label class="text-xs text-slate-400">Porta</label>
-            <input
-              type="number"
-              x-model.number="holy.configForm.port"
-              min="1"
-              max="65535"
-              class="w-full bg-slate-800 border border-slate-700 rounded px-3 py-2 mt-1"
-            />
-          </div>
-          <div>
-            <label class="text-xs text-slate-400">Token de API</label>
-            <input
-              :type="holy.showToken ? 'text' : 'password'"
-              x-model="holy.configForm.token"
-              class="w-full bg-slate-800 border border-slate-700 rounded px-3 py-2 mt-1 font-mono"
-            />
-            <label class="flex items-center gap-2 mt-2 text-xs text-slate-400"
-              ><input type="checkbox" x-model="holy.showToken" /> Mostrar
-              token</label
-            >
-          </div>
-          <p
-            x-show="holy.testMessage"
-            x-cloak
-            x-text="holy.testMessage"
-            :class="holy.testOk ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30' : 'text-red-400 bg-red-500/10 border-red-500/30'"
-            class="text-xs border rounded px-2 py-1.5"
-          ></p>
-          <p
-            class="text-xs text-slate-500 bg-slate-800/40 border border-slate-800 rounded p-2.5 leading-relaxed"
-          >
-            <span class="block"
-              >Como obter: Holyrics > Configuracoes > API Server > Habilitar >
-              copiar Token.</span
-            >
-            <span class="block mt-1.5 text-amber-400/90"
-              >Em <b>Permissoes</b>, marque:
-              <code class="text-emerald-400">GetCPInfo</code>,
-              <code class="text-emerald-400">SetVerse</code>,
-              <code class="text-emerald-400">CloseTextCPS</code>,
-              <code class="text-emerald-400">GetBibleVersions</code>.</span
-            >
-          </p>
-          <div class="flex gap-2">
-            <button
-              @click="holyTestConfig"
-              class="flex-1 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg py-2 text-sm"
-            >
-              Testar
-            </button>
-            <button
-              @click="holySaveConfig"
-              class="flex-1 bg-brand-500 hover:bg-brand-600 rounded-lg py-2 text-sm"
-            >
-              Salvar
-            </button>
-          </div>
-          <button
-            @click="holy.showConfig = false"
-            class="w-full text-sm text-slate-400 py-2"
-          >
-            Fechar
-          </button>
-        </div>
-      </div>
-
-      <!-- placeholder -->
-    </section>
-
-    <!-- ===================== Aba Letras (Hinos) ===================== -->
-    <section x-show="tab === 'songs'" x-cloak class="space-y-3">
-      <!-- Banner se Holyrics nao conectado -->
-      <div
-        x-show="songs.status && !songs.status.ok"
-        x-cloak
-        class="bg-amber-500/10 border border-amber-500/30 rounded-xl p-4 text-center space-y-1"
-      >
-        <p class="text-sm font-medium text-amber-400">
-          Holyrics nao conectado
-        </p>
-        <p class="text-xs text-slate-400" x-text="songs.status.message || 'Verifique a aba Versos > Configurar.'"></p>
-      </div>
-
-      <!-- Lista de busca -->
-      <div
-        x-show="songs.status && songs.status.ok && !songs.selected"
-        x-cloak
-        class="space-y-3"
-      >
-        <div class="flex items-center justify-between text-xs text-slate-400">
-          <span>Busca de hinos no Holyrics</span>
-          <button @click="songsInit()" class="shrink-0 ml-2 text-slate-500">
-            Atualizar
-          </button>
-        </div>
-        <input
-          type="text"
-          x-model="songs.query"
-          @input.debounce.300ms="songsSearch()"
-          placeholder="Digite o nome do hino..."
-          class="w-full rounded-lg bg-slate-900 border border-slate-700 p-3"
-        />
-        <p
-          x-show="songs.error"
-          x-cloak
-          x-text="songs.error"
-          class="text-xs text-red-400 bg-red-500/10 border border-red-500/30 rounded px-2 py-1.5"
-        ></p>
-        <div class="space-y-2">
-          <template x-for="s in songs.results" :key="s.id">
-            <button
-              @click="songsOpen(s)"
-              class="w-full text-left bg-slate-900/60 hover:bg-slate-800 active:scale-[0.98] border border-slate-800 rounded-lg px-4 py-3 transition"
-            >
-              <p class="text-sm font-semibold truncate" x-text="s.title"></p>
-              <p
-                x-show="s.author"
-                class="text-xs text-slate-500 truncate"
-                x-text="s.author"
-              ></p>
+        <div class="grid grid-cols-2 gap-2.5">
+          <template x-for="c in cenasVisiveis" :key="c.name">
+            <button @click="trocarCena(c.name)"
+                    class="h-[76px] rounded-2xl border text-left px-3.5 py-3 flex flex-col justify-between transition active:scale-[0.98]"
+                    :class="c.name === obs.current_scene ? 'bg-azul border-azul text-white' : 'bg-white border-linha text-tinta'">
+              <span class="text-xs font-semibold opacity-80" x-text="c.name === obs.current_scene ? 'No ar' : ''"></span>
+              <span class="text-[15px] font-semibold leading-tight line-clamp-2" x-text="c.name"></span>
             </button>
           </template>
-          <p
-            x-show="songs.query && songs.results.length === 0 && !songs.loading"
-            x-cloak
-            class="text-sm text-slate-500 text-center py-6"
-          >
-            Nenhum hino encontrado.
-          </p>
         </div>
-      </div>
+        <div class="grid grid-cols-2 gap-2.5 pt-1">
+          <button @click="atalho('OBS_KEY_F1')" class="botao-neutro h-11 text-sm">Atalho F1</button>
+          <button @click="atalho('OBS_KEY_F3')" class="botao-neutro h-11 text-sm">Atalho F3</button>
+        </div>
+      </section>
+    </div>
 
-      <!-- Hino selecionado: lista de slides -->
-      <div
-        x-show="songs.selected"
-        x-cloak
-        class="space-y-3"
-      >
-        <div class="flex items-center gap-2">
-          <button
-            @click="songsBack()"
-            class="shrink-0 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg px-3 py-2 text-sm"
-          >
-            ← Voltar
-          </button>
-          <div class="min-w-0 flex-1">
-            <p
-              class="font-semibold truncate"
-              x-text="songs.selected ? songs.selected.title : ''"
-            ></p>
-            <p
-              x-show="songs.selected && songs.selected.author"
-              class="text-xs text-slate-500 truncate"
-              x-text="songs.selected ? songs.selected.author : ''"
-            ></p>
+    <!-- ===================== Biblia ===================== -->
+    <div x-show="aba === 'biblia'" x-cloak class="space-y-4">
+      <section x-show="!holy.config.is_configured" class="cartao p-4 space-y-3">
+        <p class="font-semibold">Holyrics não configurado</p>
+        <p class="text-sm text-suave">Informe o endereço e o token da API do Holyrics.</p>
+        <button class="botao-azul w-full" @click="abrirMais()">Configurar</button>
+      </section>
+
+      <template x-if="holy.config.is_configured">
+        <div class="space-y-4">
+          <form @submit.prevent="buscarReferencia()" class="space-y-2">
+            <label class="flex items-center gap-2.5 h-[52px] px-3.5 rounded-[14px] bg-white border border-linha focus-within:border-azul">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5B6270" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+              <input x-model="holy.busca" aria-label="Buscar referência" placeholder="jo 3 16, sl 23, 1co 13 4"
+                     enterkeyhint="go" autocomplete="off" autocapitalize="off"
+                     class="flex-1 min-w-0 bg-transparent outline-none text-[17px]">
+              <select x-model="holy.versao" aria-label="Versão da Bíblia" class="bg-transparent text-[13px] font-semibold text-azul outline-none max-w-[90px]">
+                <template x-for="v in holy.versoes" :key="v.id">
+                  <option :value="v.id" x-text="String(v.id).toUpperCase().replace('PT_', '')"></option>
+                </template>
+                <option x-show="!holy.versoes.length" value="rc">ARC</option>
+              </select>
+            </label>
+            <div x-show="previa" x-cloak class="flex items-center justify-between gap-2 px-1 min-h-[36px]">
+              <span class="text-sm" :class="previa && previa.erro ? 'text-vivo-texto' : 'text-tinta font-semibold'"
+                    x-text="previa && (previa.erro || previa.texto)"></span>
+              <button type="submit" x-show="previa && !previa.erro" class="botao-azul h-9 min-h-0 px-3 text-sm">Projetar</button>
+            </div>
+          </form>
+
+          <div class="flex gap-2 overflow-x-auto sem-barra -mx-5 px-5">
+            <button @click="folha = 'livros'" class="shrink-0 h-[34px] px-3 rounded-full bg-tinta text-white text-[13px] font-semibold">Livros</button>
+            <template x-for="r in holy.recentes" :key="r.label">
+              <button @click="repetirRecente(r)" class="shrink-0 h-[34px] px-3 rounded-full border border-linha bg-white text-[13px] text-[#4A5160]" x-text="rotuloRecente(r)"></button>
+            </template>
           </div>
-        </div>
 
-        <div class="grid grid-cols-2 gap-2">
-          <button
-            @click="songsProject()"
-            class="bg-brand-500 hover:bg-brand-600 active:scale-[0.98] transition rounded-xl py-3 font-semibold text-white shadow-lg"
-          >
-            Projetar hino
-          </button>
-          <button
-            @click="songsClose()"
-            class="bg-red-500 hover:bg-red-600 active:scale-[0.98] transition rounded-xl py-3 font-semibold text-white shadow-lg"
-          >
-            Esconder
-          </button>
-        </div>
-        <p
-          x-show="songs.error"
-          x-cloak
-          x-text="songs.error"
-          class="text-xs text-red-400 bg-red-500/10 border border-red-500/30 rounded px-2 py-1.5"
-        ></p>
+          <section x-show="holy.atual.versiculo" x-cloak class="cartao p-[18px] space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold tracking-[0.06em]" :class="holy.noTelao ? 'text-azul' : 'text-suave'"
+                    x-text="holy.noTelao ? 'NO TELÃO' : 'FORA DO TELÃO'"></span>
+              <span class="text-[13px] text-suave" x-text="referenciaAtual + ' · ' + siglaVersao"></span>
+            </div>
+            <p class="font-serif text-[19px] leading-[1.45]" x-show="holy.textos[holy.atual.versiculo]" x-text="holy.textos[holy.atual.versiculo]"></p>
+            <p class="text-[28px] font-bold tracking-tight" x-show="!holy.textos[holy.atual.versiculo]" x-text="referenciaAtual"></p>
+            <div class="grid grid-cols-[52px_minmax(0,1fr)_52px] gap-2.5">
+              <button @click="projetarVersiculo(holy.atual.versiculo - 1)" :disabled="holy.atual.versiculo <= 1" aria-label="Versículo anterior" class="botao-claro h-[52px] px-0">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+              </button>
+              <button @click="holy.noTelao ? tirarVersiculo() : projetarVersiculo(holy.atual.versiculo)" class="botao-neutro h-[52px] text-[15px]"
+                      x-text="holy.noTelao ? 'Tirar do telão' : 'Projetar de novo'"></button>
+              <button @click="projetarVersiculo(holy.atual.versiculo + 1)" :disabled="holy.atual.versiculo >= totalVersiculos" aria-label="Próximo versículo" class="botao-azul h-[52px] px-0">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+              </button>
+            </div>
+            <button @click="roteiroAdicionarVersiculo()" class="text-sm font-semibold text-azul min-h-[36px]">+ Adicionar ao roteiro</button>
+          </section>
 
-        <!-- Lista de slides com letra completa visivel -->
-        <div class="space-y-2">
-          <template
-            x-for="(slide, idx) in (songs.selected ? songs.selected.slides : [])"
-            :key="idx"
-          >
-            <div
-              @click="songsShowSlide(idx)"
-              :class="songs.activeSlide === idx ? 'border-brand-500 bg-brand-500/10 ring-2 ring-brand-500/30' : 'border-slate-800 bg-slate-900/60'"
-              class="border rounded-xl p-4 cursor-pointer transition"
-            >
-              <div class="flex items-start justify-between gap-2 mb-2">
-                <span class="text-xs text-slate-500 font-mono"
-                  >Slide <span x-text="idx + 1"></span></span
-                >
-                <span
-                  x-show="songs.activeSlide === idx"
-                  x-cloak
-                  class="text-[10px] bg-brand-500 text-white px-2 py-0.5 rounded-full font-bold"
-                  >ATIVO</span
-                >
-              </div>
-              <p
-                class="text-sm whitespace-pre-line leading-relaxed"
-                x-text="slide"
-              ></p>
+          <section x-show="holy.atual.abbr" x-cloak class="space-y-2.5">
+            <div class="flex items-baseline justify-between">
+              <h2 class="text-[17px] font-semibold" x-text="livroAtual ? livroAtual.nome + ' ' + holy.atual.capitulo : ''"></h2>
+              <span class="text-[13px] text-suave">toque para projetar</span>
+            </div>
+            <div class="grid grid-cols-6 gap-2">
+              <template x-for="n in totalVersiculos" :key="n">
+                <button @click="projetarVersiculo(n)" class="h-11 rounded-xl border text-[15px] font-semibold tabular-nums"
+                        :class="n === holy.atual.versiculo ? 'bg-azul border-azul text-white' : 'bg-white border-linha'" x-text="n"></button>
+              </template>
+            </div>
+          </section>
+
+          <p x-show="!holy.atual.abbr" class="text-sm text-suave text-center py-6">Digite uma referência ou toque em <b>Livros</b>.</p>
+        </div>
+      </template>
+    </div>
+
+    <!-- ===================== Musicas ===================== -->
+    <div x-show="aba === 'musicas'" x-cloak class="space-y-4">
+      <section x-show="roteiro.length" class="space-y-2">
+        <div class="flex items-center justify-between">
+          <h2 class="titulo-secao">Roteiro de hoje</h2>
+          <button @click="editandoRoteiro = !editandoRoteiro" class="text-sm font-semibold text-azul min-h-[36px]" x-text="editandoRoteiro ? 'Pronto' : 'Editar'"></button>
+        </div>
+        <div x-show="!editandoRoteiro" class="flex gap-2 overflow-x-auto sem-barra -mx-5 px-5">
+          <template x-for="(item, i) in roteiro" :key="item.id">
+            <button @click="abrirItemRoteiro(item)" class="shrink-0 h-10 px-3.5 rounded-full border text-sm font-semibold"
+                    :class="musicas.aberta && item.tipo === 'musica' && String(musicas.aberta.id) === String(item.dados.id) ? 'bg-tinta border-tinta text-white' : 'bg-white border-linha'"
+                    x-text="(i + 1) + '. ' + item.titulo"></button>
+          </template>
+        </div>
+        <div x-show="editandoRoteiro" x-cloak class="cartao divide-y divide-linha">
+          <template x-for="(item, i) in roteiro" :key="item.id">
+            <div class="flex items-center gap-1 pl-3.5 pr-1.5 py-1">
+              <span class="flex-1 min-w-0 truncate text-[15px]" x-text="(i + 1) + '. ' + item.titulo"></span>
+              <button @click="moverItem(item, -1)" :disabled="i === 0" aria-label="Subir" class="w-11 h-11 flex items-center justify-center disabled:opacity-30">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>
+              </button>
+              <button @click="moverItem(item, 1)" :disabled="i === roteiro.length - 1" aria-label="Descer" class="w-11 h-11 flex items-center justify-center disabled:opacity-30">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+              </button>
+              <button @click="removerItem(item)" aria-label="Remover" class="w-11 h-11 flex items-center justify-center text-vivo-texto">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+              </button>
+            </div>
+          </template>
+          <button @click="limparRoteiro()" class="w-full text-sm font-semibold text-vivo-texto py-3">Limpar roteiro</button>
+        </div>
+      </section>
+
+      <section x-show="musicas.ok === false" x-cloak class="cartao p-4 text-sm">
+        <p class="font-semibold text-vivo-texto">Holyrics não conectado</p>
+        <p class="text-suave mt-1" x-text="musicas.erro"></p>
+      </section>
+
+      <!-- Busca -->
+      <div x-show="!musicas.aberta && musicas.ok" class="space-y-3">
+        <label class="flex items-center gap-2.5 h-12 px-3.5 rounded-[14px] bg-white border border-linha focus-within:border-azul">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5B6270" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input x-model="musicas.busca" @input.debounce.300ms="buscarMusicas()" aria-label="Buscar música"
+                 placeholder="Buscar por título ou trecho" class="flex-1 min-w-0 bg-transparent outline-none text-base">
+        </label>
+        <p x-show="musicas.erro" x-cloak class="text-sm text-vivo-texto" x-text="musicas.erro"></p>
+        <div class="cartao divide-y divide-linha" x-show="musicas.resultados.length">
+          <template x-for="m in musicas.resultados" :key="m.id">
+            <div class="flex items-center">
+              <button @click="abrirMusica(m.id)" class="flex-1 min-w-0 text-left px-4 py-3">
+                <p class="text-[15px] font-semibold truncate" x-text="m.title"></p>
+                <p class="text-[13px] text-suave truncate" x-show="m.author" x-text="m.author"></p>
+              </button>
+              <button @click="roteiroAdicionarMusica(m)" aria-label="Adicionar ao roteiro" class="w-12 h-12 shrink-0 flex items-center justify-center text-azul">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+              </button>
             </div>
           </template>
         </div>
+        <p x-show="musicas.busca && !musicas.resultados.length && !musicas.carregando" x-cloak class="text-sm text-suave text-center py-6">Nenhuma música encontrada.</p>
+      </div>
 
-        <!-- Navegacao entre slides -->
-        <div
-          class="sticky bottom-0 -mx-4 px-4 py-3 bg-slate-950/95 backdrop-blur border-t border-slate-800 flex gap-2"
-        >
-          <button
-            @click="songsPrev()"
-            :disabled="songs.activeSlide <= 0"
-            class="flex-1 bg-slate-800 hover:bg-slate-700 active:scale-95 disabled:opacity-30 border border-slate-700 rounded-lg py-3 font-bold text-lg"
-          >
-            ◀
+      <!-- Musica aberta -->
+      <div x-show="musicas.aberta" x-cloak class="space-y-2">
+        <div class="flex items-center gap-2">
+          <button @click="musicas.aberta = null" aria-label="Voltar para a busca" class="w-11 h-11 shrink-0 rounded-xl border border-linha bg-white flex items-center justify-center">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
           </button>
-          <button
-            @click="songsNext()"
-            :disabled="!songs.selected || songs.activeSlide >= songs.selected.slides.length - 1"
-            class="flex-1 bg-slate-800 hover:bg-slate-700 active:scale-95 disabled:opacity-30 border border-slate-700 rounded-lg py-3 font-bold text-lg"
-          >
-            ▶
+          <div class="flex-1 min-w-0">
+            <h2 class="text-[17px] font-semibold truncate" x-text="musicas.aberta && musicas.aberta.title"></h2>
+            <p class="text-[13px] text-suave" x-text="musicas.slide < 0 ? 'Título' : 'Slide ' + (musicas.slide + 1) + ' de ' + (musicas.aberta ? musicas.aberta.slides.length : 0)"></p>
+          </div>
+          <button @click="projetarMusica()" class="botao-azul h-11 text-sm">Projetar</button>
+        </div>
+        <template x-for="(s, i) in (musicas.aberta ? musicas.aberta.slides : [])" :key="i">
+          <button @click="irSlide(i)" class="w-full flex gap-3 items-start text-left px-3.5 py-3 rounded-[14px] border transition"
+                  :class="i === musicas.slide ? 'bg-azul-claro border-azul border-2' : 'bg-white border-linha'">
+            <span class="shrink-0 w-[26px] h-[26px] rounded-lg text-[13px] font-bold flex items-center justify-center"
+                  :class="i === musicas.slide ? 'bg-azul text-white' : 'bg-neutro text-[#4A5160]'" x-text="i + 1"></span>
+            <span class="text-[15px] leading-[1.35] whitespace-pre-line" x-text="s"></span>
           </button>
-        </div>
-      </div>
-    </section>
-
-    <!-- (volta pra aba versos pros modais que ja existiam) -->
-    <section x-show="tab === 'verses'" x-cloak class="space-y-3">
-      <!-- Modal de selecao de CAPITULO -->
-      <div
-        x-show="holy.showChapterPicker"
-        x-cloak
-        class="fixed inset-0 bg-black/85 flex items-center justify-center p-4 z-50"
-      >
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md p-4 space-y-3">
-          <div class="flex items-center justify-between">
-            <h3 class="text-sm font-semibold">Capítulo de <span x-text="holy.selectedBookLabel"></span></h3>
-            <button @click="holy.showChapterPicker = false" class="text-xs text-slate-400">Fechar</button>
-          </div>
-          <input
-            type="number"
-            inputmode="numeric"
-            x-model="holy.chapterSearch"
-            @input="filterChapters()"
-            placeholder="Digite o capítulo..."
-            class="w-full rounded-lg bg-slate-900 border border-slate-700 p-3 text-base"
-          />
-          <div class="max-h-72 overflow-y-auto rounded-lg border border-slate-700 grid grid-cols-5 gap-1 p-1">
-            <template x-for="ch in holy.filteredChapters" :key="ch">
-              <button
-                type="button"
-                @click="selectChapter(ch)"
-                class="bg-slate-800 hover:bg-brand-500 active:scale-95 rounded px-2 py-3 text-sm font-mono"
-                x-text="ch"
-              ></button>
-            </template>
-          </div>
-        </div>
-      </div>
-
-      <!-- Modal de selecao de VERSICULO -->
-      <div
-        x-show="holy.showVersePicker"
-        x-cloak
-        class="fixed inset-0 bg-black/85 flex items-center justify-center p-4 z-50"
-      >
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md p-4 space-y-3">
-          <div class="flex items-center justify-between">
-            <h3 class="text-sm font-semibold">
-              Versículo de <span x-text="holy.selectedBookLabel"></span> <span x-text="holy.form.chapter"></span>
-            </h3>
-            <button @click="holy.showVersePicker = false" class="text-xs text-slate-400">Fechar</button>
-          </div>
-          <input
-            type="number"
-            inputmode="numeric"
-            x-model="holy.verseSearch"
-            @input="filterVerses()"
-            placeholder="Digite o versículo..."
-            class="w-full rounded-lg bg-slate-900 border border-slate-700 p-3 text-base"
-          />
-          <div class="max-h-72 overflow-y-auto rounded-lg border border-slate-700 grid grid-cols-5 gap-1 p-1">
-            <template x-for="vs in holy.filteredVerses" :key="vs">
-              <button
-                type="button"
-                @click="selectVerse(vs)"
-                class="bg-slate-800 hover:bg-brand-500 active:scale-95 rounded px-2 py-3 text-sm font-mono"
-                x-text="vs"
-              ></button>
-            </template>
-          </div>
-        </div>
-      </div>
-
-      <!-- Lista de TODOS os versiculos do capitulo (apos selecionar) -->
-      <div
-        x-show="holy.config.is_configured && holy.chapterVerses.length > 0"
-        x-cloak
-        class="space-y-2"
-      >
-        <p class="text-xs text-slate-400 uppercase tracking-wide">
-          <span x-text="holy.selectedBookLabel"></span> <span x-text="holy.form.chapter"></span> — toque para projetar
-        </p>
-        <template x-for="v in holy.chapterVerses" :key="v.verse">
-          <div
-            @click="holyShowVerseByNumber(v.verse)"
-            :class="parseInt(holy.form.verse) === v.verse ? 'border-brand-500 bg-brand-500/10 ring-2 ring-brand-500/30' : 'border-slate-800 bg-slate-900/60'"
-            class="border rounded-xl p-3 cursor-pointer transition flex gap-3"
-          >
-            <span class="text-xs text-brand-400 font-mono shrink-0 mt-0.5" x-text="v.verse"></span>
-            <span
-              class="text-sm leading-relaxed min-w-0 break-words"
-              :class="v.text ? 'text-slate-100' : 'text-slate-500 italic'"
-              x-text="v.text || '(toque para projetar)'"
-            ></span>
-          </div>
         </template>
       </div>
+    </div>
 
-      <!-- Modal de seleção de livro -->
-      <div
-        x-show="holy.showBookPicker"
-        x-cloak
-        class="fixed inset-0 bg-black/85 flex items-center justify-center p-4 z-50"
-      >
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md p-4 space-y-3">
-          <div class="flex items-center justify-between">
-            <h3 class="text-sm font-semibold">Selecionar livro</h3>
-            <button @click="holy.showBookPicker = false" class="text-xs text-slate-400">Fechar</button>
+    <!-- ===================== Audio ===================== -->
+    <div x-show="aba === 'audio'" x-cloak class="space-y-3">
+      <p x-show="!obs.connected" class="cartao p-4 text-sm font-semibold text-vivo-texto">OBS desconectado</p>
+      <template x-for="a in audios" :key="a.name">
+        <section class="cartao p-4 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <p class="font-semibold truncate" :class="a.muted && 'text-suave line-through'" x-text="a.name"></p>
+            <button @click="mudo(a.name)" class="botao h-10 min-h-0 px-3 text-sm"
+                    :class="a.muted ? 'bg-vivo-claro text-vivo-texto' : 'bg-neutro text-[#4A5160]'" x-text="a.muted ? 'Sem som' : 'Silenciar'"></button>
           </div>
-          <input
-            type="text"
-            x-model="holy.bookSearch"
-            @input="filterBooks()"
-            placeholder="Digite o nome do livro..."
-            class="w-full rounded-lg bg-slate-900 border border-slate-700 p-3"
-          />
-          <div class="max-h-64 overflow-y-auto rounded-lg border border-slate-700">
-            <template x-for="book in holy.filteredBooks" :key="book.abbr">
-              <button
-                type="button"
-                @click="selectBook(book)"
-                class="w-full text-left px-3 py-2 hover:bg-slate-800"
-              >
-                <span x-text="book.name_pt"></span>
-              </button>
-            </template>
+          <input type="range" min="0" max="1" step="0.01" x-model.number="a.volume_mul" @input="volume(a.name, $event.target.value)"
+                 :disabled="a.muted" class="w-full h-11 accent-azul" :aria-label="'Volume de ' + a.name">
+          <div class="flex justify-between text-xs text-suave tabular-nums">
+            <span x-text="Math.round(a.volume_mul * 100) + '%'"></span>
+            <span x-text="a.volume_db.toFixed(1) + ' dB'"></span>
           </div>
-        </div>
-      </div>
-    </section>
+        </section>
+      </template>
+      <p x-show="obs.connected && !audios.length" class="text-sm text-suave text-center py-8">Nenhuma entrada de áudio no OBS.</p>
+    </div>
   </main>
 
-  <!-- Modal de aviso pre-shutdown -->
-  <div
-    x-show="warning.visible"
-    x-cloak
-    class="fixed inset-0 bg-black/85 flex items-center justify-center p-4 z-50"
-  >
-    <div
-      class="bg-slate-900 border-2 rounded-2xl w-full max-w-md p-5"
-      :class="warning.action === 'shutdown' ? 'border-red-500' : 'border-indigo-500'"
-    >
-      <div class="text-center mb-4">
-        <p
-          class="text-sm uppercase tracking-wide font-bold"
-          :class="warning.action === 'shutdown' ? 'text-red-400' : 'text-indigo-400'"
-        >
-          Atencao
-        </p>
-        <p class="text-sm text-slate-300 mt-1">
-          O PC vai
-          <span
-            class="font-bold"
-            x-text="warning.action === 'shutdown' ? 'DESLIGAR' : 'SUSPENDER'"
-          ></span>
-          em
-        </p>
-        <p
-          class="font-mono text-3xl font-bold mt-1"
-          :class="warning.action === 'shutdown' ? 'text-red-400' : 'text-indigo-400'"
-          x-text="warning.countdown"
-        ></p>
+  <!-- ===================== Controles fixos da musica ===================== -->
+  <div x-show="aba === 'musicas' && musicas.aberta" x-cloak
+       class="fixed inset-x-0 bottom-[76px] z-20 mx-auto max-w-xl px-5 py-3 bg-white border-t border-linha grid grid-cols-[minmax(0,1fr)_64px_minmax(0,1fr)] gap-2.5">
+    <button @click="slideAnterior()" class="botao-claro h-14 text-base">Anterior</button>
+    <button @click="tirarMusica()" aria-label="Tirar do telão" class="botao-neutro h-14 px-0">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M4 4l16 12"/></svg>
+    </button>
+    <button @click="slideProximo()" class="botao-azul h-14 text-base">Próximo</button>
+  </div>
+
+  <!-- ===================== Abas ===================== -->
+  <nav aria-label="Seções" class="fixed inset-x-0 bottom-0 z-20 mx-auto max-w-xl bg-white border-t border-linha px-3 pt-2 pb-[max(12px,env(safe-area-inset-bottom))] grid grid-cols-4">
+    <template x-for="t in [
+        {id: 'cenas', nome: 'Cenas', d: 'M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM10 9.5v5l4-2.5z'},
+        {id: 'biblia', nome: 'Bíblia', d: 'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM12 8v6M9 11h6'},
+        {id: 'musicas', nome: 'Músicas', d: 'M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z'},
+        {id: 'audio', nome: 'Áudio', d: 'M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2'}]" :key="t.id">
+      <button @click="aba = t.id" class="flex flex-col items-center gap-1 py-1.5 text-xs min-h-[52px]"
+              :class="aba === t.id ? 'text-azul font-semibold' : 'text-suave font-medium'" :aria-current="aba === t.id ? 'page' : null">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="t.d"/></svg>
+        <span x-text="t.nome"></span>
+      </button>
+    </template>
+  </nav>
+
+  <!-- ===================== Toast ===================== -->
+  <div x-show="toast.visivel" x-cloak x-transition.opacity role="status"
+       class="fixed left-1/2 -translate-x-1/2 bottom-[150px] z-50 max-w-[90vw] px-4 py-2.5 rounded-xl text-sm font-semibold shadow-lg"
+       :class="toast.erro ? 'bg-vivo text-white' : 'bg-tinta text-white'" x-text="toast.texto"></div>
+
+  <!-- ===================== Folhas (bottom sheets) ===================== -->
+  <div x-show="folha" x-cloak class="fixed inset-0 z-40 bg-black/40" @click="folha = null; holy.livroEscolhido = null"></div>
+
+  <!-- Confirmar -->
+  <section x-show="folha === 'confirmar'" x-cloak x-transition role="dialog" aria-modal="true"
+           class="fixed inset-x-0 bottom-0 z-50 mx-auto max-w-xl bg-white rounded-t-3xl p-5 pb-8 space-y-4">
+    <p class="text-[17px] font-semibold" x-text="confirmacao.botao"></p>
+    <p class="text-[15px] text-suave" x-text="confirmacao.texto"></p>
+    <div class="grid grid-cols-2 gap-2.5">
+      <button @click="folha = null" class="botao-claro h-[52px]">Voltar</button>
+      <button @click="confirmarSim()" class="h-[52px]" :class="/Encerrar|Limpar/.test(confirmacao.botao) ? 'botao bg-vivo text-white' : 'botao-azul'" x-text="confirmacao.botao"></button>
+    </div>
+  </section>
+
+  <!-- Livros e capitulos -->
+  <section x-show="folha === 'livros'" x-cloak x-transition role="dialog" aria-modal="true" aria-label="Escolher livro"
+           class="fixed inset-x-0 bottom-0 z-50 mx-auto max-w-xl bg-white rounded-t-3xl p-5 pb-8 max-h-[85dvh] flex flex-col gap-3">
+    <div class="flex items-center justify-between">
+      <h2 class="text-[17px] font-semibold" x-text="holy.livroEscolhido ? holy.livroEscolhido.nome : 'Livros'"></h2>
+      <button @click="holy.livroEscolhido ? holy.livroEscolhido = null : folha = null" class="text-sm font-semibold text-azul min-h-[44px]"
+              x-text="holy.livroEscolhido ? 'Voltar' : 'Fechar'"></button>
+    </div>
+    <template x-if="!holy.livroEscolhido">
+      <div class="flex flex-col gap-3 min-h-0">
+        <input x-model="holy.livroBusca" placeholder="Filtrar livros" aria-label="Filtrar livros" class="campo">
+        <div class="overflow-y-auto grid grid-cols-2 gap-2">
+          <template x-for="b in livrosFiltrados" :key="b.abbr">
+            <button @click="escolherLivro(b)" class="h-11 px-3 rounded-xl border border-linha text-left text-[15px] truncate" x-text="b.nome"></button>
+          </template>
+        </div>
       </div>
-      <div class="space-y-2">
-        <button
-          @click="postponeWarning(30)"
-          class="w-full bg-amber-500 hover:bg-amber-600 rounded-lg py-2.5 font-semibold text-sm text-white"
-        >
-          Adiar 30 min
-        </button>
-        <button
-          @click="cancelWarning"
-          class="w-full bg-slate-700 hover:bg-slate-600 rounded-lg py-2.5 font-medium text-sm"
-        >
-          Cancelar agendamento
-        </button>
-        <button
-          @click="dismissWarning"
-          class="w-full text-xs text-slate-400 py-2"
-        >
-          Manter
-        </button>
+    </template>
+    <template x-if="holy.livroEscolhido">
+      <div class="overflow-y-auto grid grid-cols-6 gap-2">
+        <template x-for="c in holy.livroEscolhido.chapters" :key="c.chapter">
+          <button @click="escolherCapitulo(Number(c.chapter))" class="h-11 rounded-xl border border-linha font-semibold tabular-nums" x-text="c.chapter"></button>
+        </template>
+      </div>
+    </template>
+  </section>
+
+  <!-- Mais -->
+  <section x-show="folha === 'mais'" x-cloak x-transition role="dialog" aria-modal="true" aria-label="Mais opções"
+           class="fixed inset-x-0 bottom-0 z-50 mx-auto max-w-xl bg-fundo rounded-t-3xl max-h-[90dvh] overflow-y-auto">
+    <div class="sticky top-0 bg-fundo px-5 pt-5 pb-3 flex items-center justify-between">
+      <h2 class="text-[19px] font-bold">Mais</h2>
+      <button @click="folha = null" class="text-sm font-semibold text-azul min-h-[44px]">Fechar</button>
+    </div>
+    <div class="px-5 pb-10 space-y-3">
+
+      <details class="cartao group" open>
+        <summary class="px-4 py-3.5 font-semibold cursor-pointer list-none flex items-center justify-between [&::-webkit-details-marker]:hidden">Telão <svg class="text-suave group-open:rotate-180 transition shrink-0" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+        <div class="px-4 pb-4 space-y-3">
+          <p class="text-sm text-suave">Contagem regressiva no telão do Holyrics</p>
+          <input x-model="telao.textoContagem" aria-label="Frase da contagem" class="campo">
+          <div class="grid grid-cols-3 gap-2">
+            <button @click="contagem(5)" class="botao-claro">5 min</button>
+            <button @click="contagem(10)" class="botao-claro">10 min</button>
+            <button @click="contagem(15)" class="botao-claro">15 min</button>
+          </div>
+          <div class="flex gap-2">
+            <input type="time" x-model="telao.horario" aria-label="Horário de início" class="campo flex-1">
+            <button @click="contagem(0)" :disabled="!telao.horario" class="botao-azul">Até o horário</button>
+          </div>
+          <p class="text-sm text-suave pt-2">Aviso rápido (faixa no telão)</p>
+          <input x-model="telao.aviso" placeholder="Ex.: Carro placa ABC-1234 com farol aceso" aria-label="Texto do aviso" class="campo">
+          <div class="grid grid-cols-2 gap-2">
+            <button @click="avisoTelao(true)" :disabled="!telao.aviso" class="botao-azul">Mostrar aviso</button>
+            <button @click="avisoTelao(false)" class="botao-claro">Esconder</button>
+          </div>
+        </div>
+      </details>
+
+      <details class="cartao group">
+        <summary class="px-4 py-3.5 font-semibold cursor-pointer list-none flex items-center justify-between [&::-webkit-details-marker]:hidden">Troca automática de cena <svg class="text-suave group-open:rotate-180 transition shrink-0" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+        <div class="px-4 pb-4 space-y-3 text-sm">
+          <p class="text-suave">Quando o Holyrics projeta, o OBS vai para a cena da Bíblia ou das letras. Sem nada no telão, volta para a câmera.</p>
+          <template x-for="campo in [['cena_biblia', 'Cena da Bíblia'], ['cena_letras', 'Cena das letras'], ['cena_camera', 'Cena da câmera']]" :key="campo[0]">
+            <label class="block space-y-1">
+              <span class="font-semibold" x-text="campo[1]"></span>
+              <select x-model="automacao[campo[0]]" class="campo">
+                <option value="">(não trocar)</option>
+                <template x-for="n in nomesCenas" :key="n"><option :value="n" x-text="n" :selected="automacao[campo[0]] === n"></option></template>
+              </select>
+            </label>
+          </template>
+          <label class="block space-y-1">
+            <span class="font-semibold">Voltar para a câmera depois de (segundos)</span>
+            <input type="number" min="3" max="120" x-model.number="automacao.segundos" class="campo">
+          </label>
+          <label class="flex items-center gap-2 min-h-[44px]"><input type="checkbox" class="w-5 h-5 accent-azul" x-model="automacao.ativo"> Ligada</label>
+          <button @click="salvarAutomacao()" class="botao-azul w-full">Salvar</button>
+        </div>
+      </details>
+
+      <details class="cartao group">
+        <summary class="px-4 py-3.5 font-semibold cursor-pointer list-none flex items-center justify-between [&::-webkit-details-marker]:hidden">Botões do culto <svg class="text-suave group-open:rotate-180 transition shrink-0" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+        <div class="px-4 pb-4 space-y-4 text-sm">
+          <template x-for="lado in [['inicio', 'Começar culto', 'Iniciar a live', 'Iniciar a gravação'], ['fim', 'Encerrar culto', 'Encerrar a live', 'Parar a gravação']]" :key="lado[0]">
+            <div class="space-y-1.5">
+              <p class="font-semibold" x-text="lado[1]"></p>
+              <select x-model="botoes[lado[0] + '_cena']" class="campo" :aria-label="'Cena ao ' + lado[1]">
+                <option value="">(não trocar de cena)</option>
+                <template x-for="n in nomesCenas" :key="n"><option :value="n" x-text="n" :selected="botoes[lado[0] + '_cena'] === n"></option></template>
+              </select>
+              <label class="flex items-center gap-2 min-h-[40px]"><input type="checkbox" class="w-5 h-5 accent-azul" x-model="botoes[lado[0] + '_live']"><span x-text="lado[2]"></span></label>
+              <label class="flex items-center gap-2 min-h-[40px]"><input type="checkbox" class="w-5 h-5 accent-azul" x-model="botoes[lado[0] + '_gravar']"><span x-text="lado[3]"></span></label>
+            </div>
+          </template>
+          <button @click="salvarBotoes()" class="botao-azul w-full">Salvar</button>
+        </div>
+      </details>
+
+      <details class="cartao group">
+        <summary class="px-4 py-3.5 font-semibold cursor-pointer list-none flex items-center justify-between [&::-webkit-details-marker]:hidden">Tela de palco <svg class="text-suave group-open:rotate-180 transition shrink-0" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+        <div class="px-4 pb-4 space-y-3 text-sm">
+          <p class="text-suave">Abra este link na TV ou tablet de retorno: mostra a letra atual, a próxima e o relógio. Não pede senha.</p>
+          <p class="font-mono text-xs break-all bg-neutro rounded-lg p-2.5" x-text="palcoLink"></p>
+          <div class="grid grid-cols-2 gap-2">
+            <button @click="copiarPalco()" class="botao-claro">Copiar link</button>
+            <a :href="palcoLink" target="_blank" class="botao-azul">Abrir</a>
+          </div>
+          <button @click="novaChavePalco()" class="text-sm font-semibold text-vivo-texto min-h-[40px]">Trocar o link (o antigo para de funcionar)</button>
+        </div>
+      </details>
+
+      <details class="cartao group" x-show="programas.length">
+        <summary class="px-4 py-3.5 font-semibold cursor-pointer list-none flex items-center justify-between [&::-webkit-details-marker]:hidden">Programas do PC <svg class="text-suave group-open:rotate-180 transition shrink-0" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+        <div class="px-4 pb-4 space-y-3 text-sm">
+          <p class="text-suave" x-text="programas.map(p => p.nome).join(', ')"></p>
+          <button @click="abrirProgramas()" class="botao-azul w-full">Abrir todos no PC</button>
+          <p class="text-xs text-suave">A lista é feita no painel do computador, em Programas.</p>
+        </div>
+      </details>
+
+      <details class="cartao group">
+        <summary class="px-4 py-3.5 font-semibold cursor-pointer list-none flex items-center justify-between [&::-webkit-details-marker]:hidden">Holyrics <svg class="text-suave group-open:rotate-180 transition shrink-0" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+        <div class="px-4 pb-4 space-y-3 text-sm">
+          <label class="block space-y-1"><span class="font-semibold">Endereço</span><input x-model="holy.form.host" placeholder="localhost" class="campo"></label>
+          <label class="block space-y-1"><span class="font-semibold">Porta</span><input type="number" x-model.number="holy.form.port" class="campo"></label>
+          <label class="block space-y-1"><span class="font-semibold">Token da API</span>
+            <input :type="holy.mostrarToken ? 'text' : 'password'" x-model="holy.form.token" class="campo font-mono"></label>
+          <label class="flex items-center gap-2 min-h-[40px]"><input type="checkbox" class="w-5 h-5 accent-azul" x-model="holy.mostrarToken"> Mostrar token</label>
+          <p x-show="holy.testeMsg" class="rounded-lg px-3 py-2" :class="holy.testeOk ? 'bg-ok-claro text-ok-texto' : 'bg-vivo-claro text-vivo-texto'" x-text="holy.testeMsg"></p>
+          <p class="text-xs text-suave leading-relaxed">No Holyrics: Configurações › API Server › ativar e copiar o token. Em Permissões, libere: GetCPInfo, ShowVerse, CloseCurrentPresentation, GetBibleVersions, GetCurrentPresentation, ShowCountdown, SetAlert, ActionNext, ActionPrevious, ActionGoToIndex e as de músicas.</p>
+          <div class="grid grid-cols-2 gap-2">
+            <button @click="holyTestar()" class="botao-claro">Testar</button>
+            <button @click="holySalvar()" class="botao-azul">Salvar</button>
+          </div>
+        </div>
+      </details>
+
+      <details class="cartao group" x-show="lives.length">
+        <summary class="px-4 py-3.5 font-semibold cursor-pointer list-none flex items-center justify-between [&::-webkit-details-marker]:hidden">Últimas lives <svg class="text-suave group-open:rotate-180 transition shrink-0" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+        <div class="px-4 pb-3 divide-y divide-linha text-sm">
+          <template x-for="l in lives" :key="l.id">
+            <div class="flex justify-between gap-2 py-2.5">
+              <span x-text="dataCurta(l.inicio)"></span>
+              <span class="text-suave tabular-nums" x-text="duracao(l.duracao_s) + ' · ' + l.quadros_perdidos + ' perdidos' + (l.fim ? '' : ' · no ar')"></span>
+            </div>
+          </template>
+        </div>
+      </details>
+
+      <div class="cartao p-4 space-y-3 text-sm">
+        <label class="flex items-center justify-between gap-2 min-h-[44px]">
+          <span><span class="font-semibold block">Tela sempre acesa</span><span class="text-suave">Enquanto o painel estiver aberto</span></span>
+          <input type="checkbox" class="w-5 h-5 accent-azul" x-model="telaAcesa" @change="ligarTelaAcesa()">
+        </label>
+        <p class="text-suave">Dica: no menu do navegador, use <b>Adicionar à tela inicial</b> para abrir o painel como um app.</p>
+        <div class="flex items-center justify-between">
+          <span class="text-suave" x-text="'Conectado como ' + username"></span>
+          <button @click="sair()" class="botao-claro h-10 min-h-0 text-sm">Sair</button>
+        </div>
       </div>
     </div>
+  </section>
+
+  <!-- ===================== Aviso de desligamento ===================== -->
+  <div x-show="aviso.visivel" x-cloak class="fixed inset-0 z-[60] bg-black/50 flex items-end sm:items-center justify-center p-4">
+    <section role="alertdialog" aria-modal="true" class="w-full max-w-md bg-white rounded-3xl p-5 space-y-4 text-center">
+      <p class="text-[13px] font-bold tracking-[0.06em] text-vivo-texto">ATENÇÃO</p>
+      <p class="text-[15px]">O PC vai <b x-text="aviso.acao === 'shutdown' ? 'desligar' : 'suspender'"></b> em</p>
+      <p class="text-[44px] font-bold tabular-nums text-vivo-texto" x-text="aviso.contagem"></p>
+      <button @click="adiarDesligamento(30)" class="botao-azul w-full h-[52px]">Adiar 30 min</button>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button @click="cancelarDesligamento()" class="botao-claro">Cancelar</button>
+        <button @click="manterDesligamento()" class="botao-neutro">Manter</button>
+      </div>
+    </section>
   </div>
 </div>
 
-<style>
-  [x-cloak] {
-    display: none !important;
-  }
-</style>
 <script src="/static/js/mobile.js?v={{ versao }}"></script>
-  {% endblock %}
+{% endblock %}

@@ -67,6 +67,35 @@ function dashboard() {
     _warningTickId: null,
     _shutdownPollId: null,
 
+    // ---------- Programas do culto ----------
+    programas: { lista: [], msg: '', ok: true },
+
+    async carregarProgramas() {
+      try {
+        const r = await fetch('/api/culto/programas');
+        if (r.ok) this.programas.lista = await r.json();
+      } catch (e) {}
+    },
+
+    async salvarProgramas() {
+      const lista = this.programas.lista.filter((p) => (p.caminho || '').trim());
+      const r = await fetch('/api/culto/programas', {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(lista),
+      });
+      const d = await r.json().catch(() => ({}));
+      this.programas.ok = r.ok;
+      this.programas.msg = r.ok ? 'Salvo.' : (d.detail || 'Erro ao salvar');
+      if (r.ok) this.programas.lista = d;
+    },
+
+    async abrirPrograma(indice) {
+      const url = '/api/culto/programas/abrir' + (indice === null ? '' : '?indice=' + indice);
+      const r = await fetch(url, { method: 'POST' });
+      const d = await r.json().catch(() => ({}));
+      this.programas.ok = r.ok && d.abertos && d.abertos.length > 0;
+      this.programas.msg = this.programas.ok ? 'Abrindo: ' + d.abertos.join(', ') : 'Nada abriu (salvou a lista?)';
+    },
+
     // ---------- Form de tipos de culto ----------
     showForm: false,
     form: {
