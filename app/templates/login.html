@@ -65,7 +65,9 @@ function loginForm() {
           return;
         }
         const params = new URLSearchParams(window.location.search);
-        window.location.href = params.get('next') || '/';
+        // So caminhos deste servidor (evita mandar para outro site).
+        const next = params.get('next') || '';
+        window.location.href = next.startsWith('/') && !next.startsWith('//') ? next : '/';
       } catch (e) {
         this.error = 'Erro de conexao com o servidor.';
       } finally {

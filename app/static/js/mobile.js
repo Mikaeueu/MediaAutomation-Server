@@ -385,9 +385,6 @@ async holyLoadConfig() {
           const arc = this.holy.versions.find(v => String(v.abbrev).toLowerCase() === 'pt_arc');
           this.holy.form.version = arc ? arc.abbrev : (this.holy.versions[0]?.abbrev || '');
         }
-        // #region agent log
-        fetch('http://127.0.0.1:7245/ingest/1fce3a10-75ca-4b7f-9ad6-a4d8c1e15bd8',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'470fcb'},body:JSON.stringify({sessionId:'470fcb',runId:'post-fix',hypothesisId:'H11',location:'app/static/js/mobile.js:holyLoadVersions',message:'mobile versions normalized',data:{count:this.holy.versions.length,sample:this.holy.versions.slice(0,5),currentFormVersion:this.holy.form.version},timestamp:Date.now()})}).catch(()=>{});
-        // #endregion
 
       } catch (e) {
         this.holy.versions = [];
@@ -412,18 +409,12 @@ async holyLoadConfig() {
       try {
         const res = await fetch('/api/holyrics/status');
         const json = await res.json();
-        // #region agent log
-        fetch('http://127.0.0.1:7245/ingest/1fce3a10-75ca-4b7f-9ad6-a4d8c1e15bd8',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'470fcb'},body:JSON.stringify({sessionId:'470fcb',runId:'post-fix',hypothesisId:'H5',location:'app/static/js/mobile.js:holyRefreshStatus',message:'mobile status raw response',data:{httpOk:res.ok,responseOk:!!json.ok,keys:Object.keys(json||{}),dataKeys:Object.keys((json&&json.data)||{}),nestedStatus:(json&&json.data&&json.data.status)||null},timestamp:Date.now()})}).catch(()=>{});
-        // #endregion
 
         const inner = json?.data?.data || {};
         this.holy.status = {
           ...inner,
           connected: !!(res.ok && json?.ok && json?.data?.status === 'ok'),
         };
-        // #region agent log
-        fetch('http://127.0.0.1:7245/ingest/1fce3a10-75ca-4b7f-9ad6-a4d8c1e15bd8',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'470fcb'},body:JSON.stringify({sessionId:'470fcb',runId:'post-fix',hypothesisId:'H5',location:'app/static/js/mobile.js:holyRefreshStatus',message:'mobile status assigned',data:{connectedAfterAssign:!!(this.holy.status&&this.holy.status.connected),statusShapeKeys:Object.keys(this.holy.status||{})},timestamp:Date.now()})}).catch(()=>{});
-        // #endregion
 
       } catch (e) {
         this.holy.status = { connected: false };
@@ -454,9 +445,6 @@ async holyLoadConfig() {
 
     async holySaveConfig() {
       try {
-        // #region agent log
-        fetch('http://127.0.0.1:7245/ingest/1fce3a10-75ca-4b7f-9ad6-a4d8c1e15bd8',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'470fcb'},body:JSON.stringify({sessionId:'470fcb',runId:'initial',hypothesisId:'H3',location:'app/static/js/mobile.js:holySaveConfig',message:'mobile save payload prepared',data:{host:this.holy.configForm.host,port:parseInt(this.holy.configForm.port,10),tokenLen:(this.holy.configForm.token||'').length},timestamp:Date.now()})}).catch(()=>{});
-        // #endregion
         const res = await fetch('/api/holyrics/config', {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
@@ -468,9 +456,6 @@ async holyLoadConfig() {
         });
 
         const json = await res.json();
-        // #region agent log
-        fetch('http://127.0.0.1:7245/ingest/1fce3a10-75ca-4b7f-9ad6-a4d8c1e15bd8',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'470fcb'},body:JSON.stringify({sessionId:'470fcb',runId:'initial',hypothesisId:'H3',location:'app/static/js/mobile.js:holySaveConfig',message:'mobile save response received',data:{httpOk:res.ok,responseOk:!!json.ok,hasData:!!json.data,responseTokenLen:((json.data&&json.data.token)||'').length,message:json.message||null},timestamp:Date.now()})}).catch(()=>{});
-        // #endregion
 
         if (json.ok) {
           this.holy.config = json.data;
@@ -514,9 +499,6 @@ async holyLoadConfig() {
         });
 
         const json = await res.json();
-        // #region agent log
-        fetch('http://127.0.0.1:7245/ingest/1fce3a10-75ca-4b7f-9ad6-a4d8c1e15bd8',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'470fcb'},body:JSON.stringify({sessionId:'470fcb',runId:'initial',hypothesisId:'H8',location:'app/static/js/mobile.js:holyShowVerse',message:'mobile show verse response',data:{httpOk:res.ok,responseOk:!!json.ok,message:json.message||null,request:{version:f.version,book:f.book,chapter:parseInt(f.chapter,10),verse:parseInt(f.verse,10)}},timestamp:Date.now()})}).catch(()=>{});
-        // #endregion
 
         if (res.ok && json.ok) {
           // Marca o capitulo projetado pra decidir entre ShowVerse e
