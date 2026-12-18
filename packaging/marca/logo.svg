@@ -51,20 +51,17 @@
     <stop offset=".5" stop-color="#fff" stop-opacity=".04"/>
     <stop offset="1" stop-color="#fff" stop-opacity="0"/>
   </linearGradient>
-  <linearGradient id="cortina" x1="0" y1="0" x2="1" y2="0">
-    <stop offset="0" stop-color="#5E0C24"/><stop offset=".18" stop-color="#B3213F"/>
-    <stop offset=".34" stop-color="#6E0F2B"/><stop offset=".52" stop-color="#C42A4A"/>
-    <stop offset=".7" stop-color="#7A1230"/><stop offset=".86" stop-color="#B92745"/>
-    <stop offset="1" stop-color="#5E0C24"/>
-  </linearGradient>
-  <linearGradient id="sanefa" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0" stop-color="#8E1538"/><stop offset=".6" stop-color="#C42A4A"/>
-    <stop offset="1" stop-color="#6E0F2B"/>
-  </linearGradient>
   <linearGradient id="playOuro" x1="0" y1="0" x2="1" y2="1">
     <stop offset="0" stop-color="#FFF3C9"/><stop offset=".45" stop-color="#EBC264"/>
     <stop offset="1" stop-color="#A8761F"/>
   </linearGradient>
+  <linearGradient id="onda" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#FFF3C9"/><stop offset="1" stop-color="#E2B653"/>
+  </linearGradient>
+  <radialGradient id="gravando" cx=".4" cy=".35" r=".7">
+    <stop offset="0" stop-color="#FF7A6E"/><stop offset=".55" stop-color="#E0291F"/>
+    <stop offset="1" stop-color="#8E0F0A"/>
+  </radialGradient>
   <filter id="grao" x="0" y="0" width="100%" height="100%">
     <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="3" seed="11"/>
     <feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  1.2 0 0 0 -.62"/>
@@ -110,17 +107,6 @@
   <circle cx="176" cy="336" r="35.2" fill="url(#brilho)"/><path d="M176,314 Q179.96,332.04 198,336 Q179.96,339.96 176,358 Q172.04,339.96 154,336 Q172.04,332.04 176,314Z" fill="#FFF4CC"/><circle cx="848" cy="336" r="28.8" fill="url(#brilho)"/><path d="M848,318 Q851.24,332.76 866,336 Q851.24,339.24 848,354 Q844.76,339.24 830,336 Q844.76,332.76 848,318Z" fill="#FFF4CC"/><circle cx="330" cy="196" r="22.400000000000002" fill="url(#brilho)"/><path d="M330,182 Q332.52,193.48 344,196 Q332.52,198.52 330,210 Q327.48,198.52 316,196 Q327.48,193.48 330,182Z" fill="#FFF4CC"/><circle cx="688" cy="178" r="28.8" fill="url(#brilho)"/><path d="M688,160 Q691.24,174.76 706,178 Q691.24,181.24 688,196 Q684.76,181.24 670,178 Q684.76,174.76 688,160Z" fill="#FFF4CC"/><circle cx="186" cy="470" r="19.200000000000003" fill="url(#brilho)"/><path d="M186,458 Q188.16,467.84 198,470 Q188.16,472.16 186,482 Q183.84,472.16 174,470 Q183.84,467.84 186,458Z" fill="#FFF4CC"/><circle cx="846" cy="456" r="25.6" fill="url(#brilho)"/><path d="M846,440 Q848.88,453.12 862,456 Q848.88,458.88 846,472 Q843.12,458.88 830,456 Q843.12,453.12 846,440Z" fill="#FFF4CC"/><circle cx="262" cy="760" r="16.0" fill="url(#brilho)"/><path d="M262,750 Q263.8,758.2 272,760 Q263.8,761.8 262,770 Q260.2,761.8 252,760 Q260.2,758.2 262,750Z" fill="#FFF4CC"/><circle cx="770" cy="748" r="19.200000000000003" fill="url(#brilho)"/><path d="M770,736 Q772.16,745.84 782,748 Q772.16,750.16 770,760 Q767.84,750.16 758,748 Q767.84,745.84 770,736Z" fill="#FFF4CC"/><circle cx="412" cy="150" r="12.8" fill="url(#brilho)"/><path d="M412,142 Q413.44,148.56 420,150 Q413.44,151.44 412,158 Q410.56,151.44 404,150 Q410.56,148.56 412,142Z" fill="#FFF4CC"/><circle cx="612" cy="132" r="14.4" fill="url(#brilho)"/><path d="M612,123 Q613.62,130.38 621,132 Q613.62,133.62 612,141 Q610.38,133.62 603,132 Q610.38,130.38 612,123Z" fill="#FFF4CC"/><circle cx="150" cy="380" r="11.200000000000001" fill="url(#brilho)"/><path d="M150,373 Q151.26,378.74 157,380 Q151.26,381.26 150,387 Q148.74,381.26 143,380 Q148.74,378.74 150,373Z" fill="#FFF4CC"/><circle cx="884" cy="360" r="12.8" fill="url(#brilho)"/><path d="M884,352 Q885.44,358.56 892,360 Q885.44,361.44 884,368 Q882.56,361.44 876,360 Q882.56,358.56 884,352Z" fill="#FFF4CC"/>
   <ellipse cx="512" cy="470" rx="330" ry="250" fill="url(#aura)"/>
 
-  <!-- cortinas e sanefa -->
-  <path d="M232,262 C246,400 214,560 250,676 L318,676 C298,600 304,440 300,262Z" fill="url(#cortina)"/>
-  <path d="M792,262 C778,400 810,560 774,676 L706,676 C726,600 720,440 724,262Z" fill="url(#cortina)"/>
-  <path d="M262,270 C270,420 248,560 270,670 M286,270 C292,420 280,560 296,670 M762,270 C754,420 776,560 754,670 M738,270 C732,420 744,560 728,670" fill="none" stroke="#3E0716" stroke-width="3" opacity=".45"/>
-  <path d="M252,270 C258,420 238,560 258,670 M772,270 C766,420 786,560 766,670" fill="none" stroke="#F06A86" stroke-width="2.5" opacity=".35"/>
-  <ellipse cx="270" cy="560" rx="22" ry="12" fill="url(#ouroV)"/>
-  <ellipse cx="754" cy="560" rx="22" ry="12" fill="url(#ouroV)"/>
-  <path d="M220,246 H804 V284 Q785,306 766,284 Q747,306 728,284 Q709,306 690,284 Q671,306 652,284 Q633,306 614,284 Q595,306 576,284 Q557,306 538,284 Q519,306 500,284 Q481,306 462,284 Q443,306 424,284 Q405,306 386,284 Q367,306 348,284 Q329,306 310,284 Q291,306 272,284 Q253,306 234,284 Q227,294 220,284Z" fill="url(#sanefa)"/>
-  <rect x="206" y="234" width="612" height="20" rx="10" fill="url(#ouroV)"/>
-  <rect x="206" y="234" width="612" height="20" rx="10" fill="none" stroke="#5A3D0C" stroke-width="2.5"/>
-
   <rect width="1024" height="1024" fill="url(#vinheta)"/>
 </g>
 <circle cx="512" cy="512" r="437" fill="none" stroke="#FFE7A0" stroke-width="3" opacity=".55"/>
@@ -140,7 +126,31 @@
     <rect x="304" y="352" width="416" height="236" filter="url(#grao)" opacity=".18"/>
     <path d="M304,352 H560 L420,588 H304Z" fill="url(#reflexo)"/>
   </g>
-  <path d="M478,418 L478,522 L568,470Z" fill="url(#playOuro)" stroke="url(#playOuro)" stroke-width="16" stroke-linejoin="round"/>
+  <!-- letra projetada (Holyrics) -->
+  <g fill="url(#playOuro)">
+    <ellipse cx="489" cy="414" rx="13" ry="9.5" transform="rotate(-20 489 414)"/>
+    <ellipse cx="537" cy="406" rx="13" ry="9.5" transform="rotate(-20 537 406)"/>
+    <rect x="497" y="370" width="5" height="44"/>
+    <rect x="545" y="362" width="5" height="44"/>
+    <path d="M497,370 L550,362 L550,374 L497,382Z"/>
+    <rect x="382" y="440" width="260" height="20" rx="10"/>
+    <rect x="352" y="478" width="320" height="20" rx="10"/>
+    <rect x="402" y="516" width="220" height="20" rx="10"/>
+  </g>
+  <rect x="382" y="440" width="260" height="7" rx="3.5" fill="#FFF8DE" opacity=".5"/>
+  <rect x="352" y="478" width="320" height="7" rx="3.5" fill="#FFF8DE" opacity=".5"/>
+  <rect x="402" y="516" width="220" height="7" rx="3.5" fill="#FFF8DE" opacity=".5"/>
+</g>
+<!-- ao vivo (OBS) -->
+<g fill="none" stroke-linecap="round">
+  <path d="M746.1,280.9 A58,58 0 0 1 793.8,343.1" stroke="url(#onda)" stroke-width="11"/>
+  <path d="M750.6,255.3 A84,84 0 0 1 819.7,345.3" stroke="url(#onda)" stroke-width="11" opacity=".6"/>
+</g>
+<g filter="url(#sombra)">
+  <circle cx="736" cy="338" r="40" fill="url(#ouro)"/>
+  <circle cx="736" cy="338" r="40" fill="none" stroke="#5A3D0C" stroke-width="3"/>
+  <circle cx="736" cy="338" r="30" fill="url(#gravando)"/>
+  <ellipse cx="728" cy="327" rx="12" ry="8" fill="#fff" opacity=".45"/>
 </g>
 <path d="M92,352 A440,440 0 0 1 812,182" fill="none" stroke="#FFF7D8" stroke-width="10" stroke-linecap="round" opacity=".28"/>
 </svg>

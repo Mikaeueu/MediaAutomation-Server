@@ -1,7 +1,8 @@
 """Gera a logo do Painel da Mídia (IgrejaKit) e todos os ícones a partir dela.
 
 A logo é o "selo do telão": aro de ouro com contas, campo azul com raios, estrelas
-e granulado, e um telão dourado com cortinas, par do selo da Arca do IgrejaKit.
+e granulado, e um telão dourado que mostra a letra (Holyrics) e o selo de gravação ao vivo (OBS),
+par do selo da Arca do IgrejaKit.
 
     python packaging/marca/gerar_marca.py
 
@@ -136,20 +137,17 @@ def logo_detalhada() -> str:
     <stop offset=".5" stop-color="#fff" stop-opacity=".04"/>
     <stop offset="1" stop-color="#fff" stop-opacity="0"/>
   </linearGradient>
-  <linearGradient id="cortina" x1="0" y1="0" x2="1" y2="0">
-    <stop offset="0" stop-color="#5E0C24"/><stop offset=".18" stop-color="#B3213F"/>
-    <stop offset=".34" stop-color="#6E0F2B"/><stop offset=".52" stop-color="#C42A4A"/>
-    <stop offset=".7" stop-color="#7A1230"/><stop offset=".86" stop-color="#B92745"/>
-    <stop offset="1" stop-color="#5E0C24"/>
-  </linearGradient>
-  <linearGradient id="sanefa" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0" stop-color="#8E1538"/><stop offset=".6" stop-color="#C42A4A"/>
-    <stop offset="1" stop-color="#6E0F2B"/>
-  </linearGradient>
   <linearGradient id="playOuro" x1="0" y1="0" x2="1" y2="1">
     <stop offset="0" stop-color="#FFF3C9"/><stop offset=".45" stop-color="#EBC264"/>
     <stop offset="1" stop-color="#A8761F"/>
   </linearGradient>
+  <linearGradient id="onda" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#FFF3C9"/><stop offset="1" stop-color="#E2B653"/>
+  </linearGradient>
+  <radialGradient id="gravando" cx=".4" cy=".35" r=".7">
+    <stop offset="0" stop-color="#FF7A6E"/><stop offset=".55" stop-color="#E0291F"/>
+    <stop offset="1" stop-color="#8E0F0A"/>
+  </radialGradient>
   <filter id="grao" x="0" y="0" width="100%" height="100%">
     <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="3" seed="11"/>
     <feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  1.2 0 0 0 -.62"/>
@@ -195,17 +193,6 @@ def logo_detalhada() -> str:
   {estrelas_svg}
   <ellipse cx="{C}" cy="470" rx="330" ry="250" fill="url(#aura)"/>
 
-  <!-- cortinas e sanefa -->
-  <path d="M232,262 C246,400 214,560 250,676 L318,676 C298,600 304,440 300,262Z" fill="url(#cortina)"/>
-  <path d="M792,262 C778,400 810,560 774,676 L706,676 C726,600 720,440 724,262Z" fill="url(#cortina)"/>
-  <path d="M262,270 C270,420 248,560 270,670 M286,270 C292,420 280,560 296,670 M762,270 C754,420 776,560 754,670 M738,270 C732,420 744,560 728,670" fill="none" stroke="#3E0716" stroke-width="3" opacity=".45"/>
-  <path d="M252,270 C258,420 238,560 258,670 M772,270 C766,420 786,560 766,670" fill="none" stroke="#F06A86" stroke-width="2.5" opacity=".35"/>
-  <ellipse cx="270" cy="560" rx="22" ry="12" fill="url(#ouroV)"/>
-  <ellipse cx="754" cy="560" rx="22" ry="12" fill="url(#ouroV)"/>
-  <path d="M220,246 H804 V284 Q785,306 766,284 Q747,306 728,284 Q709,306 690,284 Q671,306 652,284 Q633,306 614,284 Q595,306 576,284 Q557,306 538,284 Q519,306 500,284 Q481,306 462,284 Q443,306 424,284 Q405,306 386,284 Q367,306 348,284 Q329,306 310,284 Q291,306 272,284 Q253,306 234,284 Q227,294 220,284Z" fill="url(#sanefa)"/>
-  <rect x="206" y="234" width="612" height="20" rx="10" fill="url(#ouroV)"/>
-  <rect x="206" y="234" width="612" height="20" rx="10" fill="none" stroke="#5A3D0C" stroke-width="2.5"/>
-
   <rect width="1024" height="1024" fill="url(#vinheta)"/>
 </g>
 <circle cx="{C}" cy="{C}" r="437" fill="none" stroke="#FFE7A0" stroke-width="3" opacity=".55"/>
@@ -225,7 +212,31 @@ def logo_detalhada() -> str:
     <rect x="304" y="352" width="416" height="236" filter="url(#grao)" opacity=".18"/>
     <path d="M304,352 H560 L420,588 H304Z" fill="url(#reflexo)"/>
   </g>
-  <path d="M478,418 L478,522 L568,470Z" fill="url(#playOuro)" stroke="url(#playOuro)" stroke-width="16" stroke-linejoin="round"/>
+  <!-- letra projetada (Holyrics) -->
+  <g fill="url(#playOuro)">
+    <ellipse cx="489" cy="414" rx="13" ry="9.5" transform="rotate(-20 489 414)"/>
+    <ellipse cx="537" cy="406" rx="13" ry="9.5" transform="rotate(-20 537 406)"/>
+    <rect x="497" y="370" width="5" height="44"/>
+    <rect x="545" y="362" width="5" height="44"/>
+    <path d="M497,370 L550,362 L550,374 L497,382Z"/>
+    <rect x="382" y="440" width="260" height="20" rx="10"/>
+    <rect x="352" y="478" width="320" height="20" rx="10"/>
+    <rect x="402" y="516" width="220" height="20" rx="10"/>
+  </g>
+  <rect x="382" y="440" width="260" height="7" rx="3.5" fill="#FFF8DE" opacity=".5"/>
+  <rect x="352" y="478" width="320" height="7" rx="3.5" fill="#FFF8DE" opacity=".5"/>
+  <rect x="402" y="516" width="220" height="7" rx="3.5" fill="#FFF8DE" opacity=".5"/>
+</g>
+<!-- ao vivo (OBS) -->
+<g fill="none" stroke-linecap="round">
+  <path d="M{736 + 58 * math.cos(math.radians(-80)):.1f},{338 + 58 * math.sin(math.radians(-80)):.1f} A58,58 0 0 1 {736 + 58 * math.cos(math.radians(5)):.1f},{338 + 58 * math.sin(math.radians(5)):.1f}" stroke="url(#onda)" stroke-width="11"/>
+  <path d="M{736 + 84 * math.cos(math.radians(-80)):.1f},{338 + 84 * math.sin(math.radians(-80)):.1f} A84,84 0 0 1 {736 + 84 * math.cos(math.radians(5)):.1f},{338 + 84 * math.sin(math.radians(5)):.1f}" stroke="url(#onda)" stroke-width="11" opacity=".6"/>
+</g>
+<g filter="url(#sombra)">
+  <circle cx="736" cy="338" r="40" fill="url(#ouro)"/>
+  <circle cx="736" cy="338" r="40" fill="none" stroke="#5A3D0C" stroke-width="3"/>
+  <circle cx="736" cy="338" r="30" fill="url(#gravando)"/>
+  <ellipse cx="728" cy="327" rx="12" ry="8" fill="#fff" opacity=".45"/>
 </g>
 <path d="M{C - 420},{C - 160} A440,440 0 0 1 {C + 300},{C - 330}" fill="none" stroke="#FFF7D8" stroke-width="10" stroke-linecap="round" opacity=".28"/>
 </svg>
@@ -253,7 +264,11 @@ def logo_pequena() -> str:
 <circle cx="32" cy="32" r="27" fill="url(#a)"/>
 <rect x="13" y="18" width="38" height="25" rx="4" fill="url(#ov)"/>
 <rect x="16.5" y="21.5" width="31" height="18" rx="2" fill="#16357A"/>
-<path d="M28.5 25v11l9-5.5z" fill="#F3D27A" stroke="#F3D27A" stroke-width="1.5" stroke-linejoin="round"/>
+<rect x="21" y="25" width="22" height="3.2" rx="1.6" fill="#F3D27A"/>
+<rect x="19" y="30" width="26" height="3.2" rx="1.6" fill="#F3D27A"/>
+<rect x="23" y="35" width="18" height="3.2" rx="1.6" fill="#F3D27A"/>
+<circle cx="49" cy="18" r="7" fill="#F3D27A"/>
+<circle cx="49" cy="18" r="5.2" fill="#E0291F"/>
 <path d="M25 49h14" stroke="url(#ov)" stroke-width="4" stroke-linecap="round"/>
 <path d="M32 43v6" stroke="#D9A940" stroke-width="4"/>
 </svg>
