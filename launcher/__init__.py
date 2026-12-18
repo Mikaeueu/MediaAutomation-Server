@@ -1,4 +1,4 @@
-"""MediaAutomationServer Launcher.
+"""Launcher do Painel da Mídia (IgrejaKit).
 
 Aplicativo desktop (PySide6) que gerencia o servidor uvicorn como subprocess
 e oferece controles via janela e system tray.

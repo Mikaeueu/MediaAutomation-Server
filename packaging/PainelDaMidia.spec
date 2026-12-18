@@ -75,6 +75,32 @@ a = Analysis(
 
 pyz = PYZ(a.pure, a.zipped_data, cipher=block_cipher)
 
+# Dados que o Windows mostra (Gerenciador de Tarefas, Propriedades do arquivo).
+import re as _re
+from PyInstaller.utils.win32.versioninfo import (
+    FixedFileInfo, StringFileInfo, StringStruct, StringTable, VarFileInfo, VarStruct,
+    VSVersionInfo,
+)
+_versao = _re.search(r'__version__ = "([^"]+)"',
+                     (project_root / "launcher" / "version.py").read_text(encoding="utf-8")).group(1)
+_numeros = tuple(int(n) for n in (_versao.split(".") + ["0", "0", "0"])[:4])
+versao_windows = VSVersionInfo(
+    ffi=FixedFileInfo(filevers=_numeros, prodvers=_numeros),
+    kids=[
+        StringFileInfo([StringTable("041604B0", [
+            StringStruct("CompanyName", "IgrejaKit"),
+            StringStruct("FileDescription", "Painel da Mídia"),
+            StringStruct("FileVersion", _versao),
+            StringStruct("InternalName", "PainelDaMidia"),
+            StringStruct("OriginalFilename", "PainelDaMidia.exe"),
+            StringStruct("ProductName", "Painel da Mídia"),
+            StringStruct("ProductVersion", _versao),
+            StringStruct("LegalCopyright", "IgrejaKit"),
+        ])]),
+        VarFileInfo([VarStruct("Translation", [0x0416, 1200])]),
+    ],
+)
+
 exe = EXE(
     pyz,
     a.scripts,
@@ -82,7 +108,7 @@ exe = EXE(
     a.zipfiles,
     a.datas,
     [],
-    name="MediaAutomationServer",
+    name="PainelDaMidia",
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
@@ -96,4 +122,5 @@ exe = EXE(
     codesign_identity=None,
     entitlements_file=None,
     icon=str(project_root / "packaging" / "icone.ico"),
+    version=versao_windows,
 )

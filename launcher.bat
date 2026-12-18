@@ -1,7 +1,7 @@
 @echo off
 setlocal
 
-REM MediaAutomationServer - rodar o launcher (PySide6) em modo desenvolvimento.
+REM Painel da Midia - rodar o launcher (PySide6) em modo desenvolvimento.
 cd /d "%~dp0"
 
 if not exist ".venv" (

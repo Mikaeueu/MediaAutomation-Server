@@ -7,7 +7,8 @@ so dava erro. Agora a fonte e a release mais recente do repositorio publico
 ``Mikaeueu/MediaAutomation-Server``:
 
     - tag da release      -> versao (``v0.8.0`` ou ``0.8.0``)
-    - instalador anexado  -> ``MediaAutomationServer-Setup-X.Y.Z.exe``
+    - instalador anexado  -> ``PainelDaMidia-Setup-X.Y.Z.exe`` (ate a 0.9.2,
+      ``MediaAutomationServer-Setup-X.Y.Z.exe``: basta ter "setup" e ".exe" no nome)
     - texto da release    -> notas mostradas ao usuario
     - "[obrigatoria]" no texto marca a atualizacao como obrigatoria
 
@@ -69,7 +70,7 @@ def check_for_updates(timeout: float = 10) -> dict | None:
             API_URL,
             headers={
                 "Accept": "application/vnd.github+json",
-                "User-Agent": f"MediaAutomationServer/{__version__}",
+                "User-Agent": f"PainelDaMidia/{__version__}",
             },
             timeout=timeout,
         )

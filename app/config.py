@@ -21,6 +21,8 @@ def _frozen_db_path() -> Path:
     entao gravar o banco la perderia dados a cada execucao.
     """
     base = os.environ.get("LOCALAPPDATA") or os.path.expanduser("~")
+    # A pasta continua com o nome antigo de proposito: e onde estao o banco e a
+    # chave de quem ja usa. Trocar faria quem atualiza perder tudo.
     return Path(base) / "MediaAutomationServer" / "data" / "app.db"
 
 
@@ -39,7 +41,7 @@ class Settings(BaseSettings):
     )
 
     # ------- Servidor HTTP -------
-    app_name: str = "MediaAutomationServer"
+    app_name: str = "Painel da Mídia"
     app_host: str = "0.0.0.0"
     app_port: int = 8000
 

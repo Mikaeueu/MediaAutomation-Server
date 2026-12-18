@@ -137,7 +137,7 @@ class ServerRunner:
         """Grava msg num arquivo persistente (independente da UI thread)."""
         try:
             base = os.environ.get("LOCALAPPDATA") or os.path.expanduser("~")
-            p = Path(base) / "MediaAutomationServer"
+            p = Path(base) / "MediaAutomationServer"  # mesma pasta dos dados (nome antigo)
             p.mkdir(parents=True, exist_ok=True)
             with open(p / "server-crash.log", "a", encoding="utf-8") as fp:
                 fp.write(msg + "\n")

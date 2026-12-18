@@ -26,7 +26,7 @@ if exist "dist" rmdir /s /q "dist"
 echo.
 echo Construindo o exe...
 echo.
-pyinstaller packaging\MediaAutomationServer.spec --noconfirm
+pyinstaller packaging\PainelDaMidia.spec --noconfirm
 
 if errorlevel 1 (
     echo [erro] Build falhou.
@@ -37,7 +37,7 @@ if errorlevel 1 (
 echo.
 echo ========================================
 echo  Sucesso! Exe gerado em:
-echo  dist\MediaAutomationServer.exe
+echo  dist\PainelDaMidia.exe
 echo.
 echo  Para gerar o instalador:
 echo  1. Instale o Inno Setup 6 ^(jrsoftware.org/isdl.php^)

@@ -159,7 +159,7 @@ class MainWindow(QMainWindow):
     def __init__(self, project_root: Path) -> None:
         """Inicializa a janela e configura o ServerRunner."""
         super().__init__()
-        self.setWindowTitle("MediaAutomationServer")
+        self.setWindowTitle("Painel da Mídia")
         self.setFixedSize(QSize(520, 460))
         self.setStyleSheet(QSS)
         self.setWindowIcon(make_app_icon(64))
@@ -177,6 +177,7 @@ class MainWindow(QMainWindow):
         # Ate a 0.7.20 o autostart registrava so o caminho do exe e o servidor
         # ficava parado ate alguem clicar. Atualiza a entrada antiga.
         if getattr(sys, "frozen", False):
+            autostart.migrar_nome_antigo(sys.executable)
             cmd = autostart.comando_atual()
             if cmd and autostart.ARG_INICIAR not in cmd:
                 autostart.enable(sys.executable)
@@ -207,7 +208,7 @@ class MainWindow(QMainWindow):
         header.addWidget(logo)
         title_box = QVBoxLayout()
         title_box.setSpacing(0)
-        title = QLabel("MediaAutomationServer")
+        title = QLabel("Painel da Mídia")
         title.setObjectName("title")
         version_lbl = QLabel(f"versao {__version__}")
         version_lbl.setObjectName("muted")

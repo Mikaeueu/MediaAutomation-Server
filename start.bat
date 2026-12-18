@@ -1,7 +1,7 @@
 @echo off
 setlocal
 
-REM MediaAutomationServer - launcher de desenvolvimento.
+REM Painel da Midia - launcher de desenvolvimento.
 cd /d "%~dp0"
 
 if not exist ".venv" (
@@ -77,7 +77,7 @@ if not exist ".env" (
 
 echo.
 echo ========================================
-echo  MediaAutomationServer - iniciando
+echo  Painel da Midia - iniciando
 echo  Desktop: http://localhost:8000
 echo  Mobile:  http://[IP_DO_PC]:8000/mobile
 echo  Login:   midiadm / 123321

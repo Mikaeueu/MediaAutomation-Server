@@ -17,7 +17,7 @@ class _Resp:
 def _release(tag, body="", assets=None):
     return {"tag_name": tag, "body": body, "html_url": "https://github.com/x/releases/tag/" + tag,
             "assets": assets if assets is not None else [
-                {"name": f"MediaAutomationServer-Setup-{tag.lstrip('v')}.exe",
+                {"name": f"PainelDaMidia-Setup-{tag.lstrip('v')}.exe",
                  "browser_download_url": f"https://github.com/x/download/{tag}/setup.exe"}]}
 
 
@@ -102,7 +102,55 @@ def test_autostart_liga_o_servidor(monkeypatch):
 
     monkeypatch.setitem(__import__("sys").modules, "winreg", _Reg)
     monkeypatch.setattr(autostart.sys, "platform", "win32")
-    assert autostart.enable(r"C:\Program Files\MAS\MediaAutomationServer.exe")
-    assert gravado["MediaAutomationServer"] == (
-        '"C:\Program Files\MAS\MediaAutomationServer.exe" --iniciar-servidor'
+    assert autostart.enable(r"C:\Program Files\MAS\PainelDaMidia.exe")
+    assert gravado["PainelDaMidia"] == (
+        '"C:\Program Files\MAS\PainelDaMidia.exe" --iniciar-servidor'
     )
+
+
+def test_autostart_troca_entrada_do_nome_antigo(monkeypatch):
+    """Ate a 0.9.2 a entrada se chamava MediaAutomationServer e apontava para o exe antigo."""
+    from launcher import autostart
+
+    registro = {"MediaAutomationServer": r'"C:\Program Files\MAS\MediaAutomationServer.exe" --iniciar-servidor'}
+
+    class _Chave:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    class _Reg:
+        HKEY_CURRENT_USER = 0
+        KEY_SET_VALUE = 2
+        KEY_QUERY_VALUE = 1
+        REG_SZ = 1
+
+        @staticmethod
+        def OpenKey(*a):  # noqa: N802
+            return _Chave()
+
+        @staticmethod
+        def QueryValueEx(_k, nome):  # noqa: N802
+            if nome not in registro:
+                raise FileNotFoundError(nome)
+            return registro[nome], 1
+
+        @staticmethod
+        def DeleteValue(_k, nome):  # noqa: N802
+            del registro[nome]
+
+        @staticmethod
+        def SetValueEx(_k, nome, _r, _t, valor):  # noqa: N802
+            registro[nome] = valor
+
+    monkeypatch.setitem(__import__("sys").modules, "winreg", _Reg)
+    monkeypatch.setattr(autostart.sys, "platform", "win32")
+
+    assert autostart.migrar_nome_antigo(r"C:\Program Files\MAS\PainelDaMidia.exe")
+    assert registro == {"PainelDaMidia": r'"C:\Program Files\MAS\PainelDaMidia.exe" --iniciar-servidor'}
+    # Sem entrada antiga, nao liga o autostart por conta propria.
+    registro.clear()
+    assert not autostart.migrar_nome_antigo(r"C:\x\PainelDaMidia.exe")
+    assert registro == {}
