@@ -74,6 +74,24 @@ QPushButton#stop {
 }
 QPushButton#stop:hover { background-color: #dc2626; }
 QCheckBox { color: #cbd5e1; font-size: 9pt; }
+QLineEdit, QSpinBox {
+    background-color: #020617;
+    color: #e2e8f0;
+    border: 1px solid #334155;
+    border-radius: 6px;
+    padding: 5px 8px;
+    selection-background-color: #4f6df5;
+}
+QLineEdit:focus, QSpinBox:focus { border-color: #4f6df5; }
+QGroupBox {
+    color: #f8fafc;
+    font-weight: 600;
+    border: 1px solid #1e293b;
+    border-radius: 8px;
+    margin-top: 14px;
+    padding: 10px 8px 6px 8px;
+}
+QGroupBox::title { subcontrol-origin: margin; left: 10px; padding: 0 4px; }
 QPlainTextEdit {
     background-color: #020617;
     color: #cbd5e1;
@@ -244,7 +262,7 @@ class MainWindow(QMainWindow):
         self._log_btn.clicked.connect(self._show_log)
         self._update_btn = QPushButton("Verificar atualizacao")
         self._update_btn.clicked.connect(self._check_update)
-        self._update_btn.setToolTip("Consulta o Supabase pela versao mais recente")
+        self._update_btn.setToolTip("Consulta as releases do GitHub pela versao mais recente")
         actions.addWidget(self._open_browser_btn)
         actions.addWidget(self._log_btn)
         actions.addWidget(self._update_btn)
@@ -256,7 +274,13 @@ class MainWindow(QMainWindow):
             "Editar usuario e senha pra acessar o painel web no navegador"
         )
         self._login_btn.clicked.connect(self._edit_login)
-        layout.addWidget(self._login_btn)
+        self._conexoes_btn = QPushButton("OBS e Holyrics")
+        self._conexoes_btn.setToolTip("Senha do OBS e token do Holyrics usados pelo servidor")
+        self._conexoes_btn.clicked.connect(self._edit_conexoes)
+        configs = QHBoxLayout()
+        configs.addWidget(self._login_btn)
+        configs.addWidget(self._conexoes_btn)
+        layout.addLayout(configs)
 
         layout.addStretch(1)
 
@@ -373,6 +397,20 @@ class MainWindow(QMainWindow):
             "O download do instalador foi aberto no navegador. Quando terminar, "
             "feche este app e execute o arquivo baixado para atualizar.",
         )
+
+    def _edit_conexoes(self) -> None:
+        """Abre a janela da senha do OBS e do token do Holyrics."""
+        from PySide6.QtWidgets import QMessageBox  # noqa: PLC0415
+
+        from launcher.conexoes_dialog import ConexoesDialog  # noqa: PLC0415
+
+        try:
+            dlg = ConexoesDialog(self)
+        except Exception as exc:  # noqa: BLE001
+            QMessageBox.critical(self, "Erro", f"Falha ao ler as configuracoes: {exc}")
+            return
+        if dlg.exec() == dlg.DialogCode.Accepted:
+            self._on_log("[launcher] configuracao do OBS e do Holyrics salva")
 
     def _edit_login(self) -> None:
         """Abre dialogo pra editar usuario e senha do painel web.
