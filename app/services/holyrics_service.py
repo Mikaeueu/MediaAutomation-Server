@@ -1,6 +1,24 @@
+import asyncio
+
 import httpx
 
 from app.core.holyrics_store import load_config
+
+
+# Um cliente HTTP reaproveitado (mantem a conexao aberta entre comandos, o que
+# deixa "proximo slide" mais rapido). Fica preso ao loop de eventos em que foi
+# criado; se o loop mudar (testes), cria outro.
+_cliente_http: httpx.AsyncClient | None = None
+_cliente_loop: asyncio.AbstractEventLoop | None = None
+
+
+def _cliente() -> httpx.AsyncClient:
+    global _cliente_http, _cliente_loop
+    loop = asyncio.get_running_loop()
+    if _cliente_http is None or _cliente_loop is not loop or _cliente_http.is_closed:
+        _cliente_http = httpx.AsyncClient(timeout=5)
+        _cliente_loop = loop
+    return _cliente_http
 
 
 class HolyricsError(Exception):
@@ -45,8 +63,10 @@ class HolyricsService:
             self.port = config["port"]
             self.token = config.get("token", "")
 
-        # Sem barra final — concatenamos nos métodos
-        self.base_url = f"http://{self.host}:{self.port}"
+        # "localhost" no Windows tenta IPv6 primeiro e, com o Holyrics fechado,
+        # cada chamada demora ~2 s para falhar. O Holyrics escuta em IPv4.
+        endereco = "127.0.0.1" if self.host.strip().lower() == "localhost" else self.host
+        self.base_url = f"http://{endereco}:{self.port}"
 
     # ============================================================
     # 🔹 TESTE DE CONEXÃO (sem depender do init)
@@ -110,8 +130,7 @@ class HolyricsService:
         url = f"{self.base_url}/api/{method}?token={self.token}"
 
         try:
-            async with httpx.AsyncClient(timeout=5) as client:
-                res = await client.post(url, json=body or {})
+            res = await _cliente().post(url, json=body or {})
         except httpx.ConnectError as e:
             raise HolyricsConnectionError(
                 f"Não foi possível conectar em {self.host}:{self.port}. "
@@ -272,11 +291,45 @@ class HolyricsService:
                             })
                 if verses:
                     return verses
+            except HolyricsConnectionError:
+                return []  # Holyrics fora do ar: nao adianta tentar os outros nomes
             except HolyricsError:
                 continue
             except Exception:
                 continue
         return []
+
+    async def current_presentation(self, include_slides: bool = False) -> dict | None:
+        """O que esta no telao agora (``None`` se nada estiver sendo exibido).
+
+        Campos uteis: ``type`` (song, verse, text, ...), ``name``,
+        ``slide_number`` (comeca em 1), ``total_slides``, ``slide_type`` e,
+        com ``include_slides``, ``slides`` (lista com ``text``).
+        """
+        body = {"include_slides": True} if include_slides else {}
+        data = await self._post("GetCurrentPresentation", body)
+        return data.get("data") or None
+
+    async def show_countdown(self, tempo: str, horario_exato: bool, texto: str = "") -> dict:
+        """Mostra uma contagem regressiva no telao.
+
+        Args:
+            tempo: ``MM:SS`` (quanto falta) ou ``HH:MM`` (com ``horario_exato``).
+            horario_exato: Se ``tempo`` e um horario do relogio.
+            texto: Frase acima da contagem (ex.: "O culto comeca em").
+        """
+        body = {"time": tempo, "exact_time": horario_exato, "zero_fill": True}
+        if texto:
+            body["text_before"] = texto
+        return await self._post("ShowCountdown", body)
+
+    async def set_alert(self, texto: str, mostrar: bool) -> dict:
+        """Mostra (ou esconde) a faixa de aviso no telao."""
+        return await self._post("SetAlert", {"text": texto, "show": mostrar})
+
+    async def get_cp_info(self) -> dict:
+        """Dados do painel de comunicacao (inclui a contagem regressiva)."""
+        return (await self._post("GetCPInfo")).get("data") or {}
 
     async def get_status(self) -> dict:
         """Verifica se o Holyrics está online e retorna info do CP."""

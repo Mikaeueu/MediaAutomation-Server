@@ -9,6 +9,9 @@ desligamento do PC.
 - `launcher.bat`: abre o launcher em modo dev. `start.bat`: só o servidor, com reload.
 - Testes: `.venv\Scripts\python -m pytest -q -p no:anyio` (banco e chave em pasta temporária;
   nunca usam `data/app.db`).
+- CSS: o painel usa Tailwind compilado (`app/static/css/app.css`, versionado) e Alpine em
+  `app/static/vendor/`, sem CDN, para abrir sem internet. Mudou classes num template ou JS?
+  Rode `build_css.bat` (precisa do Node.js) e versione o `app.css` gerado.
 
 ## Regras
 - Nunca ler nem mostrar o `.env`, o `data/secret.key` nem o banco de quem usa.
@@ -16,6 +19,8 @@ desligamento do PC.
   `change-me`, o programa gera uma aleatória em `secret.key`, ao lado do banco
   (`%LOCALAPPDATA%\MediaAutomationServer\data` no exe). Até a 0.7.20 o exe assinava com `change-me`.
 - Toda rota de `/api/*` exige login (`dependencies=[Depends(get_current_user)]` no router).
+  A única rota de dados fora de `/api` é `/palco/estado` (tela de palco da TV): aceita login ou
+  a chave do link (`palco_chave` em `app_settings`) e só lê o que está no telão.
 - Atualização: o launcher olha a release mais recente do GitHub
   (`Mikaeueu/MediaAutomation-Server`). O Supabase de antes (até a 0.7.20) foi apagado, então quem
   está na 0.7.20 ou antes precisa instalar a 0.8.0 à mão uma vez.

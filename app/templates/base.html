@@ -2,17 +2,21 @@
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>{% block title %}MediaAutomationServer{% endblock %}</title>
 
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Tudo servido pelo proprio programa: o painel abre sem internet. -->
+    <link rel="stylesheet" href="/static/css/app.css?v={{ versao }}" />
+    <script defer src="/static/vendor/alpine-3.14.9.min.js"></script>
 
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
-
-    <link rel="stylesheet" href="/static/css/custom.css" />
+    <!-- Atalho na tela inicial do celular -->
+    <link rel="manifest" href="/static/manifest.json" />
+    <meta name="theme-color" content="{% block cor_tema %}#F6F7F9{% endblock %}" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Mídia" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/static/icons/icone-192.png" />
+    <link rel="apple-touch-icon" href="/static/icons/icone-180.png" />
 
     <script>
         // Sessao vencida (401 numa /api/*): volta para o login em vez de deixar
@@ -34,30 +38,8 @@
             };
         })();
     </script>
-
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'system-ui', 'sans-serif'],
-                    },
-                    colors: {
-                        brand: {
-                            50:  '#eef4ff',
-                            100: '#dbe6ff',
-                            400: '#7d92f8',
-                            500: '#4f6df5',
-                            600: '#3d54d4',
-                            700: '#2f3fa3'
-                        }
-                    }
-                }
-            }
-        }
-    </script>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen font-sans antialiased">
+<body class="{% block body_class %}bg-fundo text-tinta{% endblock %} min-h-screen font-sans antialiased">
     {% block body %}{% endblock %}
 </body>
 </html>

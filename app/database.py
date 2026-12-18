@@ -88,6 +88,27 @@ SCHEMA_STATEMENTS: tuple[str, ...] = (
         updated_at TEXT    NOT NULL DEFAULT (datetime('now'))
     )
     """,
+    # Cada transmissao feita pelo OBS (preenchida pelo monitor em segundo plano).
+    """
+    CREATE TABLE IF NOT EXISTS lives (
+        id               INTEGER PRIMARY KEY AUTOINCREMENT,
+        inicio           TEXT    NOT NULL,
+        fim              TEXT,
+        duracao_s        INTEGER NOT NULL DEFAULT 0,
+        quadros_perdidos INTEGER NOT NULL DEFAULT 0,
+        quadros_total    INTEGER NOT NULL DEFAULT 0
+    )
+    """,
+    # Roteiro do culto: musicas e versiculos na ordem em que vao entrar.
+    """
+    CREATE TABLE IF NOT EXISTS roteiro_itens (
+        id       INTEGER PRIMARY KEY AUTOINCREMENT,
+        posicao  INTEGER NOT NULL,
+        tipo     TEXT    NOT NULL,
+        titulo   TEXT    NOT NULL,
+        dados    TEXT    NOT NULL DEFAULT '{}'
+    )
+    """,
 )
 
 
