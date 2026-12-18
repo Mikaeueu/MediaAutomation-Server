@@ -9,7 +9,7 @@
 ; Arquivo em UTF-8 com BOM (o Inno so le acento assim).
 
 #define AppName "Painel da Mídia"
-#define AppVersion "0.9.3"
+#define AppVersion "0.9.4"
 #define AppPublisher "IgrejaKit"
 #define AppURL "https://igrejakit.com.br"
 #define AppExeName "PainelDaMidia.exe"
