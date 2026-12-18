@@ -58,9 +58,13 @@
         <div class="grid grid-cols-2 gap-2.5">
           <button @click="alternarLive()" :disabled="!obs.connected" class="h-[52px] text-base"
                   :class="noAr ? 'botao-vivo' : 'botao-azul'" x-text="noAr ? 'Encerrar live' : 'Iniciar live'">Iniciar live</button>
-          <button @click="alternarGravacao()" :disabled="!obs.connected" class="botao-claro h-[52px] text-base">
+          <button @click="alternarGravacao()" :disabled="!obs.connected" :aria-label="gravando ? 'Parar a gravação' : 'Iniciar a gravação'" class="botao-claro h-[52px] text-base">
             <span class="w-2.5 h-2.5 rounded-full bg-vivo" :class="gravando && 'animate-pulse'"></span>
-            <span x-text="gravando ? 'Parar · ' + obs.recording.timecode.slice(0, 8) : 'Gravar'"></span>
+            <span x-show="!gravando">Gravar</span>
+            <span x-show="gravando" x-cloak class="flex flex-col items-start leading-tight text-left">
+              <span class="text-[12px] text-suave">Gravando · parar</span>
+              <span class="tabular-nums font-semibold" x-text="obs.recording.timecode.slice(0, 8)"></span>
+            </span>
           </button>
         </div>
       </section>
