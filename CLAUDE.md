@@ -12,6 +12,10 @@ desligamento do PC.
 - CSS: o painel usa Tailwind compilado (`app/static/css/app.css`, versionado) e Alpine em
   `app/static/vendor/`, sem CDN, para abrir sem internet. Mudou classes num template ou JS?
   Rode `build_css.bat` (precisa do Node.js) e versione o `app.css` gerado.
+- Logo (selo do telão, par do selo da Arca do IgrejaKit): a fonte é `packaging/marca/gerar_marca.py`.
+  Mudou o desenho? Rode `python packaging/marca/gerar_marca.py` (Pillow + Chrome ou Edge): ele
+  refaz os SVGs, os ícones do painel (`app/static/icons`), do launcher (`launcher/icone*.png`) e o
+  `packaging/icone.ico` do exe e do instalador.
 
 ## Regras
 - Nunca ler nem mostrar o `.env`, o `data/secret.key` nem o banco de quem usa.

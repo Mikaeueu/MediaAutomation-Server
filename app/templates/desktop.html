@@ -12,10 +12,8 @@
 
   <aside class="w-64 bg-slate-900/70 backdrop-blur border-r border-slate-800 p-6 flex-col hidden md:flex">
     <div class="flex items-center gap-3 mb-8">
-      <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 flex items-center justify-center">
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5 text-white"><path stroke-linecap="round" stroke-linejoin="round" d="m15.75 10.5 4.72-4.72a.75.75 0 0 1 1.28.53v11.38a.75.75 0 0 1-1.28.53l-4.72-4.72M4.5 18.75h9a2.25 2.25 0 0 0 2.25-2.25v-9a2.25 2.25 0 0 0-2.25-2.25h-9A2.25 2.25 0 0 0 2.25 7.5v9a2.25 2.25 0 0 0 2.25 2.25Z" /></svg>
-      </div>
-      <div><p class="font-semibold leading-tight">MediaServer</p><p class="text-xs text-slate-400">{{ username }}</p></div>
+      <img src="/static/icons/logo-128.png" alt="" width="44" height="44" class="w-11 h-11" />
+      <div><p class="font-semibold leading-tight">Painel da Mídia</p><p class="text-xs text-slate-400">{{ username }}</p></div>
     </div>
     <nav class="space-y-1 flex-1">
       <button @click="activeTab = 'live'" :class="activeTab === 'live' ? 'bg-brand-500/15 text-brand-50 border-brand-500/30' : 'text-slate-300 hover:bg-slate-800/60 border-transparent'" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left text-sm border transition"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5"><path stroke-linecap="round" stroke-linejoin="round" d="m15.75 10.5 4.72-4.72a.75.75 0 0 1 1.28.53v11.38a.75.75 0 0 1-1.28.53l-4.72-4.72M4.5 18.75h9a2.25 2.25 0 0 0 2.25-2.25v-9a2.25 2.25 0 0 0-2.25-2.25h-9A2.25 2.25 0 0 0 2.25 7.5v9a2.25 2.25 0 0 0 2.25 2.25Z" /></svg><span>Gerar Live</span></button>
