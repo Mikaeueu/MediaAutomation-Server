@@ -25,6 +25,7 @@ a = Analysis(
         (str(project_root / "app" / "static"), "app/static"),
         (str(project_root / "app" / "data"), "app/data"),
         (str(project_root / ".env.example"), "."),
+        *[(str(f), "launcher") for f in (project_root / "launcher").glob("icone*.png")],
     ],
     hiddenimports=[
         "uvicorn.logging",
@@ -94,5 +95,5 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
-    icon=None,
+    icon=str(project_root / "packaging" / "icone.ico"),
 )

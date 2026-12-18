@@ -8,7 +8,7 @@
 ; Saida: packaging/output/MediaAutomationServer-Setup-X.Y.Z.exe
 
 #define AppName "MediaAutomationServer"
-#define AppVersion "0.9.1"
+#define AppVersion "0.9.2"
 #define AppPublisher "Sua Igreja"
 #define AppExeName "MediaAutomationServer.exe"
 
@@ -34,6 +34,7 @@ ArchitecturesInstallIn64BitMode=x64compatible
 ; verificacao de "Win 10 ou superior" pode ser adicionada via [Code]
 ; se necessario no futuro.
 UninstallDisplayIcon={app}\{#AppExeName}
+SetupIconFile=icone.ico
 
 [Languages]
 Name: "brazilianportuguese"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"

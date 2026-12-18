@@ -104,37 +104,30 @@ QPlainTextEdit {
 
 
 def make_app_icon(size: int = 64) -> QIcon:
-    """Cria um QIcon programaticamente (sem precisar de arquivo).
+    """Icone do programa: a logo do Painel da Midia.
 
-    Quadrado azul com gradiente sutil simulando o logo do painel.
+    ``launcher/icone.png`` (256 px, detalhada) e ``icone-16/24/32.png``
+    (simplificada, para a bandeja) saem de ``packaging/marca/gerar_marca.py`` e
+    vao junto no exe (spec). Se faltarem, desenha um circulo simples.
 
     Args:
-        size: Lado do icone em pixels.
-
-    Returns:
-        QIcon pronto para uso em janela e tray.
+        size: Tamanho preferido quando o icone vira pixmap.
     """
+    pasta = Path(__file__).resolve().parent
+    icone = QIcon()
+    for nome in ("icone-16.png", "icone-24.png", "icone-32.png", "icone.png"):
+        arquivo = pasta / nome
+        if arquivo.exists():
+            icone.addFile(str(arquivo))
+    if not icone.isNull():
+        return icone
     pm = QPixmap(size, size)
     pm.fill(Qt.transparent)
     painter = QPainter(pm)
     painter.setRenderHint(QPainter.Antialiasing)
-    painter.setBrush(QColor("#4f6df5"))
-    painter.setPen(Qt.NoPen)
-    painter.drawRoundedRect(0, 0, size, size, size * 0.22, size * 0.22)
-    # Triangulo branco simulando "play" no centro.
-    painter.setBrush(QColor("#ffffff"))
-    side = size * 0.42
-    cx = size / 2
-    cy = size / 2
-    points = [
-        (cx - side / 2, cy - side / 2),
-        (cx - side / 2, cy + side / 2),
-        (cx + side / 2, cy),
-    ]
-    from PySide6.QtCore import QPointF
-    from PySide6.QtGui import QPolygonF
-    poly = QPolygonF([QPointF(x, y) for x, y in points])
-    painter.drawPolygon(poly)
+    painter.setBrush(QColor("#1D3E8A"))
+    painter.setPen(QColor("#C9962C"))
+    painter.drawEllipse(1, 1, size - 2, size - 2)
     painter.end()
     return QIcon(pm)
 
