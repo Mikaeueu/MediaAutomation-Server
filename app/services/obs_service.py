@@ -21,6 +21,7 @@ except ImportError:
     _OBS_LIB_AVAILABLE = False
 
 from app.repositories.hidden_scenes_repository import HiddenScenesRepository
+from app.models.obs_config import ObsConfig
 from app.repositories.obs_config_repository import ObsConfigRepository
 
 
@@ -43,6 +44,7 @@ class OBSService:
             cls._instance._repo = ObsConfigRepository()
             cls._instance._ultimo_stream = None  # (instante, bytes) da ultima leitura
             cls._instance._ultimo_kbps = 0
+            cls._instance._config_usada = None  # (host, porta, senha) da conexao atual
         return cls._instance
 
     # ---------------------- Conexao ----------------------
@@ -113,12 +115,18 @@ class OBSService:
             )
 
         self._client = client
+        self._config_usada = self._chave_config(config)
         self._last_error = None
+
+    @staticmethod
+    def _chave_config(config: ObsConfig) -> tuple:
+        return (config.host, config.port, (config.password or "").strip())
 
     async def ensure_connected(self) -> None:
         """Garante que ha uma conexao ativa, reconectando se necessario."""
         async with self._lock:
-            if self.is_connected:
+            # A senha pode mudar por fora (janela do launcher): reconecta com a nova.
+            if self.is_connected and self._chave_config(self._repo.get()) == self._config_usada:
                 return
             await self._connect()
 
