@@ -4,12 +4,16 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 
+from launcher.version import __version__
+
 from app.core.dependencies import get_current_user_optional
 from app.services.network_service import NetworkService
 
 
 router = APIRouter(tags=["pages"])
 templates = Jinja2Templates(directory="app/templates")
+# Versao no link do JS/CSS: o celular baixa o arquivo novo a cada versao.
+templates.env.globals["versao"] = __version__
 
 # Workaround: desabilita o cache interno do Jinja2.
 # Python 3.14 (pre-release) causa um TypeError no cache LRU do Jinja2

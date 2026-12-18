@@ -59,3 +59,6 @@ logs/
 ### --- MISC ---
 packaging/output/
 
+
+# Config antiga do Holyrics (ate a 0.8.0), tem o token
+holyrics_config.json

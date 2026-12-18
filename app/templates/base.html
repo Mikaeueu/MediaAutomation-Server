@@ -15,6 +15,27 @@
     <link rel="stylesheet" href="/static/css/custom.css" />
 
     <script>
+        // Sessao vencida (401 numa /api/*): volta para o login em vez de deixar
+        // os botoes falhando em silencio. O proprio login devolve 401 quando a
+        // senha esta errada, entao ele fica de fora.
+        (function () {
+            const fetchOriginal = window.fetch.bind(window);
+            let indo = false;
+            window.fetch = async function (input, init) {
+                const res = await fetchOriginal(input, init);
+                const url = typeof input === 'string' ? input : (input && input.url) || '';
+                const caminho = new URL(url, window.location.href).pathname;
+                if (res.status === 401 && caminho.startsWith('/api/')
+                    && !caminho.startsWith('/api/auth/') && !indo) {
+                    indo = true;
+                    window.location.href = '/login?next=' + encodeURIComponent(window.location.pathname);
+                }
+                return res;
+            };
+        })();
+    </script>
+
+    <script>
         tailwind.config = {
             theme: {
                 extend: {

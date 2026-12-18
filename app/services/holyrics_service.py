@@ -1,6 +1,4 @@
 import httpx
-import json
-import time
 
 from app.core.holyrics_store import load_config
 
@@ -41,7 +39,7 @@ class HolyricsService:
             self.token = token or ""
         else:
             config = load_config()
-            if not config:
+            if not config["token"]:
                 raise HolyricsConnectionError("Holyrics não configurado")
             self.host = config["host"]
             self.port = config["port"]
@@ -61,13 +59,6 @@ class HolyricsService:
         Chama GetCPInfo que é o endpoint mais leve de "ping".
         """
         url = f"http://{host}:{port}/api/GetCPInfo?token={token}"
-        # #region agent log
-        try:
-            with open("debug-470fcb.log", "a", encoding="utf-8") as f:
-                f.write(json.dumps({"sessionId":"470fcb","runId":"initial","hypothesisId":"H4","location":"app/services/holyrics_service.py:test_connection","message":"holyrics test connection start","data":{"host":host,"port":port,"tokenLen":len(token or "")},"timestamp":int(time.time()*1000)}, ensure_ascii=True) + "\n")
-        except Exception:
-            pass
-        # #endregion
 
         try:
             async with httpx.AsyncClient(timeout=5) as client:
@@ -89,23 +80,9 @@ class HolyricsService:
             return {"ok": False, "message": f"Erro inesperado: {e}"}
 
         if res.status_code == 401:
-            # #region agent log
-            try:
-                with open("debug-470fcb.log", "a", encoding="utf-8") as f:
-                    f.write(json.dumps({"sessionId":"470fcb","runId":"initial","hypothesisId":"H4","location":"app/services/holyrics_service.py:test_connection","message":"holyrics test unauthorized","data":{"statusCode":res.status_code},"timestamp":int(time.time()*1000)}, ensure_ascii=True) + "\n")
-            except Exception:
-                pass
-            # #endregion
             return {"ok": False, "message": "Token inválido (HTTP 401)."}
 
         if res.status_code != 200:
-            # #region agent log
-            try:
-                with open("debug-470fcb.log", "a", encoding="utf-8") as f:
-                    f.write(json.dumps({"sessionId":"470fcb","runId":"initial","hypothesisId":"H4","location":"app/services/holyrics_service.py:test_connection","message":"holyrics test non-200","data":{"statusCode":res.status_code,"bodyPreview":res.text[:120]},"timestamp":int(time.time()*1000)}, ensure_ascii=True) + "\n")
-            except Exception:
-                pass
-            # #endregion
             return {"ok": False, "message": f"HTTP {res.status_code}"}
 
         try:
@@ -131,13 +108,6 @@ class HolyricsService:
         URL: http://HOST:PORT/api/METHOD?token=TOKEN
         """
         url = f"{self.base_url}/api/{method}?token={self.token}"
-        # #region agent log
-        try:
-            with open("debug-470fcb.log", "a", encoding="utf-8") as f:
-                f.write(json.dumps({"sessionId":"470fcb","runId":"initial","hypothesisId":"H7","location":"app/services/holyrics_service.py:_post","message":"holyrics _post request","data":{"method":method,"url":url.split('?')[0],"hasToken":bool(self.token),"bodyKeys":list((body or {}).keys())},"timestamp":int(time.time()*1000)}, ensure_ascii=True) + "\n")
-        except Exception:
-            pass
-        # #endregion
 
         try:
             async with httpx.AsyncClient(timeout=5) as client:
@@ -155,13 +125,6 @@ class HolyricsService:
             raise HolyricsConnectionError(f"Erro de conexão: {e}") from e
 
         if res.status_code == 401:
-            # #region agent log
-            try:
-                with open("debug-470fcb.log", "a", encoding="utf-8") as f:
-                    f.write(json.dumps({"sessionId":"470fcb","runId":"initial","hypothesisId":"H7","location":"app/services/holyrics_service.py:_post","message":"holyrics _post unauthorized","data":{"method":method,"statusCode":res.status_code,"bodyPreview":res.text[:200]},"timestamp":int(time.time()*1000)}, ensure_ascii=True) + "\n")
-            except Exception:
-                pass
-            # #endregion
             body_lower = (res.text or "").lower()
             if "unauthorized action" in body_lower:
                 raise HolyricsError(
@@ -171,13 +134,6 @@ class HolyricsService:
             raise HolyricsError("Token inválido (HTTP 401).")
 
         if res.status_code != 200:
-            # #region agent log
-            try:
-                with open("debug-470fcb.log", "a", encoding="utf-8") as f:
-                    f.write(json.dumps({"sessionId":"470fcb","runId":"initial","hypothesisId":"H7","location":"app/services/holyrics_service.py:_post","message":"holyrics _post non-200","data":{"method":method,"statusCode":res.status_code,"bodyPreview":res.text[:200]},"timestamp":int(time.time()*1000)}, ensure_ascii=True) + "\n")
-            except Exception:
-                pass
-            # #endregion
             raise HolyricsError(f"HTTP {res.status_code}: {res.text[:200]}")
 
         try:
@@ -186,13 +142,6 @@ class HolyricsService:
             raise HolyricsError(f"Resposta inválida (não é JSON): {res.text[:200]}") from e
 
         if data.get("status") == "error":
-            # #region agent log
-            try:
-                with open("debug-470fcb.log", "a", encoding="utf-8") as f:
-                    f.write(json.dumps({"sessionId":"470fcb","runId":"initial","hypothesisId":"H7","location":"app/services/holyrics_service.py:_post","message":"holyrics _post status error","data":{"method":method,"holyricsMessage":data.get("message"),"holyricsError":data.get("error"),"topKeys":list(data.keys()),"holyricsDataKeys":list((data.get("data") or {}).keys()) if isinstance(data.get("data"), dict) else []},"timestamp":int(time.time()*1000)}, ensure_ascii=True) + "\n")
-            except Exception:
-                pass
-            # #endregion
             raise HolyricsError(data.get("message") or data.get("error") or "Erro do Holyrics")
 
         return data
@@ -210,13 +159,6 @@ class HolyricsService:
         else:
             version_key = version_raw
 
-        # #region agent log
-        try:
-            with open("debug-470fcb.log", "a", encoding="utf-8") as f:
-                f.write(json.dumps({"sessionId":"470fcb","runId":"post-fix","hypothesisId":"H15","location":"app/services/holyrics_service.py:show_verse","message":"show_verse attempt with verse id first","data":{"reference":reference,"verseId":verse_id,"versionInput":version_raw,"versionKey":version_key},"timestamp":int(time.time()*1000)}, ensure_ascii=True) + "\n")
-        except Exception:
-            pass
-        # #endregion
         if verse_id:
             try:
                 return await self._post("ShowVerse", {
@@ -224,13 +166,6 @@ class HolyricsService:
                     "version": version_key,
                 })
             except HolyricsError as e:
-                # #region agent log
-                try:
-                    with open("debug-470fcb.log", "a", encoding="utf-8") as f:
-                        f.write(json.dumps({"sessionId":"470fcb","runId":"post-fix","hypothesisId":"H15","location":"app/services/holyrics_service.py:show_verse","message":"show_verse id attempt failed; trying reference fallback","data":{"error":str(e),"verseId":verse_id},"timestamp":int(time.time()*1000)}, ensure_ascii=True) + "\n")
-                except Exception:
-                    pass
-                # #endregion
                 if "item not found" not in str(e).lower():
                     raise
 
@@ -255,13 +190,6 @@ class HolyricsService:
             versions = raw
         elif isinstance(raw, dict):
             versions = raw.get("versions", [])
-        # #region agent log
-        try:
-            with open("debug-470fcb.log", "a", encoding="utf-8") as f:
-                f.write(json.dumps({"sessionId":"470fcb","runId":"post-fix","hypothesisId":"H11","location":"app/services/holyrics_service.py:get_versions","message":"holyrics versions resolved","data":{"count":len(versions or []),"sample":(versions or [])[:10]},"timestamp":int(time.time()*1000)}, ensure_ascii=True) + "\n")
-        except Exception:
-            pass
-        # #endregion
         return versions
 
     async def action_next(self) -> dict:
