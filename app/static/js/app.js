@@ -10,7 +10,7 @@
 function dashboard() {
   const initial =
     (typeof window !== 'undefined' && window.__APP_INITIAL) || {};
-  console.log('[MediaServer] dashboard() init com', initial);
+  console.log('[painel] dashboard() init com', initial);
   return {
     // ---------- Estado da UI ----------
     activeTab: 'live',

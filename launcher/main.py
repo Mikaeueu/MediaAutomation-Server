@@ -43,7 +43,7 @@ def main() -> int:
     if not QSystemTrayIcon.isSystemTrayAvailable():
         QMessageBox.critical(
             None,
-            "MediaAutomationServer",
+            "Painel da Mídia",
             "System tray nao esta disponivel neste sistema.",
         )
         return 1

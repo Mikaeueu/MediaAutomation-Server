@@ -21,7 +21,7 @@ class TrayIcon(QSystemTrayIcon):
         """
         super().__init__(make_app_icon(64))
         self._window = window
-        self.setToolTip("MediaAutomationServer")
+        self.setToolTip("Painel da Mídia")
 
         menu = QMenu()
         show_action = QAction("Abrir painel", menu)

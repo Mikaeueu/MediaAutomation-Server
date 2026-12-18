@@ -2,7 +2,7 @@
 setlocal enabledelayedexpansion
 
 REM ==========================================================
-REM  MediaAutomationServer - build do instalador
+REM  Painel da Midia - build do instalador
 REM  Verifica deps, gera .exe via PyInstaller, gera o
 REM  instalador via Inno Setup. Tudo em um clique.
 REM ==========================================================
@@ -12,7 +12,7 @@ set "ROOT=%CD%"
 
 echo.
 echo ==============================================
-echo  MediaAutomationServer - Build do Instalador
+echo  Painel da Midia - Build do Instalador
 echo ==============================================
 echo.
 
@@ -20,8 +20,10 @@ REM ---------- 1. Mata processos do exe que possam estar rodando ----------
 REM PyInstaller falha com "Acesso negado" se o exe anterior ainda esta
 REM em execucao (launcher GUI, modo --server-mode, ou subprocess do uvicorn).
 echo [1/7] Encerrando instancias anteriores em execucao...
+taskkill /F /IM PainelDaMidia.exe /T >nul 2>&1
+REM nome ate a 0.9.2
 taskkill /F /IM MediaAutomationServer.exe /T >nul 2>&1
-taskkill /F /IM "MediaAutomationServer-Setup-*.exe" /T >nul 2>&1
+taskkill /F /IM "PainelDaMidia-Setup-*.exe" /T >nul 2>&1
 REM Pequena pausa pra Windows liberar o lock no .exe.
 timeout /t 1 /nobreak >nul
 
@@ -57,35 +59,35 @@ call :force_rmdir dist
 call :force_rmdir packaging\output
 
 REM Confirma que dist\ realmente foi removida (ou pelo menos o exe).
-if exist "dist\MediaAutomationServer.exe" (
+if exist "dist\PainelDaMidia.exe" (
     echo.
     echo [erro] Nao consegui remover o exe anterior em dist\.
     echo Provavel causa: o exe ainda esta em execucao em algum lugar.
     echo.
     echo Faca o seguinte:
-    echo   1. Feche TODAS as janelas do MediaAutomationServer
-    echo   2. Abra o Gerenciador de Tarefas e mate "MediaAutomationServer.exe"
+    echo   1. Feche TODAS as janelas do Painel da Midia
+    echo   2. Abra o Gerenciador de Tarefas e mate "PainelDaMidia.exe"
     echo   3. Rode este script novamente
     pause & exit /b 1
 )
 
 REM ---------- 6. Build do .exe via PyInstaller ----------
 echo [4/7] Compilando o .exe via PyInstaller...
-pyinstaller "packaging\MediaAutomationServer.spec" --noconfirm --clean
+pyinstaller "packaging\PainelDaMidia.spec" --noconfirm --clean
 if errorlevel 1 (
     echo.
     echo [erro] PyInstaller falhou. Veja o erro acima.
     echo Se for "Acesso negado" ao escrever o exe, alguma instancia
-    echo do MediaAutomationServer ainda esta rodando. Mate ela no
+    echo do Painel da Midia ainda esta rodando. Mate ela no
     echo Gerenciador de Tarefas e rode novamente.
     pause & exit /b 1
 )
 
-if not exist "dist\MediaAutomationServer.exe" (
+if not exist "dist\PainelDaMidia.exe" (
     echo [erro] PyInstaller nao gerou o .exe esperado em dist\.
     pause & exit /b 1
 )
-echo       OK: dist\MediaAutomationServer.exe gerado.
+echo       OK: dist\PainelDaMidia.exe gerado.
 
 REM ---------- 7. Localiza Inno Setup 6 ----------
 echo [5/7] Localizando Inno Setup 6...
@@ -104,7 +106,7 @@ if not defined ISCC (
     echo  Apos instalar, rode este script novamente.
     echo.
     echo  Alternativa: o .exe ja esta gerado em
-    echo    %ROOT%\dist\MediaAutomationServer.exe
+    echo    %ROOT%\dist\PainelDaMidia.exe
     echo  Voce pode distribuir esse exe diretamente.
     pause & exit /b 1
 )
@@ -132,7 +134,7 @@ echo  Sucesso! Arquivos gerados:
 echo ==============================================
 echo.
 echo  Executavel solto:
-echo    %ROOT%\dist\MediaAutomationServer.exe
+echo    %ROOT%\dist\PainelDaMidia.exe
 echo.
 echo  Instalador (recomendado pra distribuir):
 for %%F in ("!OUTDIR!\*.exe") do echo    %%F
